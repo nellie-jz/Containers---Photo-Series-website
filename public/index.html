@@ -281,7 +281,8 @@
      the same proportion to the photo at any size. */
   .frame img,
   .drag-ghost img {
-    box-shadow: 0 0.002em 0.035em rgba(0, 0, 0, 0.31);
+    box-shadow: 0 calc(0.002em * var(--shadow-depth, 1)) calc(0.035em * var(--shadow-depth, 1))
+      rgba(0, 0, 0, var(--shadow-opacity, 0.31));
   }
 
   .frame img {
@@ -444,6 +445,7 @@
   let innerWidthCurrent = 0; // available width inside the side margins, used by snapping
   let currentGap = 0;        // current spacing between images
   let sideMargin = 0;
+  let shadowDepth = 1;
   let pos = 0;
   let velocity = 0;      // current speed, px per frame - builds and decays like momentum
   let ticking = false;
@@ -1312,7 +1314,16 @@
     layout();
   });
 
+  // 0 is no shadow, 1 matches the one in the original files. A deeper shadow
+  // spreads further and gets darker.
+  function setShadowDepth(depth) {
+    shadowDepth = depth;
+    document.documentElement.style.setProperty("--shadow-depth", depth);
+    document.documentElement.style.setProperty("--shadow-opacity", 0.31 * Math.sqrt(depth));
+  }
+
   function applySettings(s) {
+    setShadowDepth(s.shadowDepth ?? 1); // lists published before this setting existed don't have it
     friction = s.friction;
     maxVelocity = s.maxVelocity;
     maxVisible = s.framesPerPage;

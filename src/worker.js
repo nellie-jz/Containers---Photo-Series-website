@@ -140,9 +140,11 @@ function cleanGallery(body) {
   }
   const s = body.settings;
   if (!inRange(s?.framesPerPage, 1, 6) || !inRange(s.friction, 0.85, 0.97) || !inRange(s.maxVelocity, 20, 100)) return null;
+  const shadowDepth = s.shadowDepth ?? 1;
+  if (!inRange(shadowDepth, 0, 2)) return null;
   return {
     images,
-    settings: { framesPerPage: s.framesPerPage, friction: s.friction, maxVelocity: s.maxVelocity },
+    settings: { framesPerPage: s.framesPerPage, friction: s.friction, maxVelocity: s.maxVelocity, shadowDepth },
     publishedAt: new Date().toISOString(),
   };
 }

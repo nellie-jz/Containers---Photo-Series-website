@@ -54,6 +54,7 @@
   "settings": {
     "framesPerPage": 4,
     "friction": 0.92,
-    "maxVelocity": 55
+    "maxVelocity": 55,
+    "shadowDepth": 1
   }
 }
