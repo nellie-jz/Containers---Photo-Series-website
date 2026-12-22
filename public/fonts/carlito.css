@@ -1,0 +1,14 @@
+/* The site is set in Calibri. It can't be put on a website, so devices without it get
+   Carlito, a free font with the same letter widths (license in LICENSE.txt). */
+@font-face {
+  font-family: Carlito;
+  src: url("carlito-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Carlito;
+  src: url("carlito-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}

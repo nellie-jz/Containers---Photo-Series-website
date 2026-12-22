@@ -23,3 +23,7 @@ Clicking a photo on the homepage opens that plate as a 3D frame, with its info b
 - `public/plate/view.js` opens and closes the plate and turns it with the cursor.
 - `public/plate/plate3d.js` is the 3D frame, built to its real size in mm. It expects a photo of a 10 x 21 inch plate and cuts the two prints out of it. Photos in other shapes open flat.
 - `public/plate/three.min.js` is three.js 0.186.1, bundled with esbuild to just the parts `plate3d.js` uses. Using another part of three.js there means rebuilding this file.
+
+## Font
+
+The site and the admin page are set in Calibri. Devices without it use Carlito, a free font with the same letter widths, from `public/fonts/`.
