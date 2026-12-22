@@ -250,7 +250,7 @@
   .frame {
     flex: 0 0 auto;
     overflow: hidden;
-    cursor: grab;
+    cursor: pointer;
     transition: transform 0.12s ease-out, width 0.3s ease, height 0.3s ease;
   }
 
@@ -386,8 +386,165 @@
     accent-color: #111111;
   }
 
+  /* --- one plate, opened from the row --- */
+  #stage #viewport-inner {
+    transition: top 0.3s ease, bottom 0.3s ease, left 0.3s ease, right 0.3s ease,
+      transform 0.65s cubic-bezier(0.3, 0, 0.15, 1), opacity 0.65s ease;
+  }
+
+  .plate-open #stage #viewport-inner { transform: scale(0.72); opacity: 0.2; }
+  #framesPerPageFloat { transition: opacity 0.3s ease; }
+  .plate-open #framesPerPageFloat { opacity: 0; }
+
+  #plateView {
+    --plate-height: 100vh; /* of the 3D picture, which leaves room around the frame */
+    --plate-width: calc(var(--plate-height) * 0.62);
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    visibility: hidden;
+    color: #333;
+    font-family: "Century Gothic", "Futura", "Avenir Next", sans-serif;
+  }
+
+  #plateView.open { visibility: visible; }
+  #plateView:focus { outline: none; }
+
+  /* Clears the faded photos from behind the info. */
+  #plateView::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0.96) 18%, rgba(255, 255, 255, 0) 40%);
+    opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+
+  .plate-open #plateView::before { opacity: 1; }
+
+  #plateHolder {
+    position: absolute;
+    top: calc(50% - var(--plate-height) / 2);
+    left: calc(42% - var(--plate-width) / 2);
+    width: var(--plate-width);
+    height: var(--plate-height);
+    transition: transform 0.65s cubic-bezier(0.3, 0, 0.15, 1);
+  }
+
+  #plateCanvas,
+  #plateFlat { position: absolute; }
+
+  #plateCanvas {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    touch-action: none;
+    filter: drop-shadow(0 0.3vh 1.1vh rgba(0, 0, 0, 0.28));
+  }
+
+  /* Exactly where the 3D frame's front is drawn. */
+  #plateFlat {
+    top: 50%;
+    left: 50%;
+    height: 83%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0.2vh 1.6vh rgba(0, 0, 0, 0.28);
+  }
+
+  .turning #plateHolder { cursor: ew-resize; }
+
+  #plateInfo {
+    position: absolute;
+    left: 6vw;
+    top: 50%;
+    width: calc(42% - 6vw - var(--plate-height) * 0.24);
+    max-width: 300px;
+    transform: translateY(-50%);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .plate-open #plateInfo,
+  .plate-open #plateClose { opacity: 1; transition-delay: 0.35s; }
+
+  #plateName { font-size: 26px; font-weight: 400; line-height: 1.2; color: #111; overflow-wrap: break-word; }
+
+  #plateFacts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 18px;
+    margin-top: 20px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  #plateFacts:empty { display: none; }
+  #plateFacts dt { color: #6b6b6b; }
+  #plateFacts dd { min-width: 0; overflow-wrap: break-word; }
+
+  #plateInquire {
+    display: inline-block;
+    margin-top: 28px;
+    padding: 12px 18px;
+    border: 1px solid #111;
+    color: #111;
+    font-size: 13px;
+    line-height: 1.4;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  #plateInquire[hidden] { display: none; }
+  #plateInquire:hover { background: #111; color: #fff; }
+
+  #plateClose {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: #333;
+    font: 300 28px/1 sans-serif;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  #plateInquire:focus-visible,
+  #plateClose:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+
+  /* Narrow windows and phones: the frame on top, its info below. */
+  @media (max-aspect-ratio: 1/1) {
+    #plateView { --plate-height: min(74vh, 150vw); --plate-height: min(74dvh, 150vw); }
+    #plateView::before { background: linear-gradient(to top, rgba(255, 255, 255, 0.96) 22%, rgba(255, 255, 255, 0) 42%); }
+    #plateHolder { top: 0; left: calc(50% - var(--plate-width) / 2); }
+    #plateInfo {
+      top: calc(var(--plate-height) * 0.95);
+      left: 24px;
+      right: 24px;
+      width: auto;
+      max-width: 420px;
+      max-height: calc(100% - var(--plate-height) * 0.95);
+      margin: 0 auto;
+      padding-bottom: 20px;
+      overflow-y: auto;
+      transform: none;
+    }
+    #plateName { font-size: 21px; }
+    #plateFacts { margin-top: 10px; gap: 3px 16px; font-size: 13px; }
+    #plateInquire { margin-top: 14px; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    #track { transition: none !important; }
+    #track,
+    #stage #viewport-inner,
+    #plateView::before,
+    #plateHolder,
+    #plateInfo,
+    #plateClose { transition: none !important; }
   }
 </style>
 </head>
@@ -409,6 +566,19 @@
     </div>
     <span class="frames-label">frames / page</span>
   </div>
+</div>
+
+<div id="plateView" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="plateName">
+  <div id="plateHolder">
+    <canvas id="plateCanvas" role="img" aria-label="3D view of the framed plate. Use the left and right arrow keys to turn it."></canvas>
+    <img id="plateFlat" alt="" draggable="false">
+  </div>
+  <div id="plateInfo">
+    <h2 id="plateName"></h2>
+    <dl id="plateFacts"></dl>
+    <a id="plateInquire" hidden>Inquire about purchase</a>
+  </div>
+  <button id="plateClose" type="button" aria-label="Close">&times;</button>
 </div>
 
 <script>
@@ -862,13 +1032,33 @@
     }
   }, { passive: false });
 
-  // A single click has the same effect as a single scroll: it snaps into
-  // centered browsing. It doesn't participate in the continued-scrolling
-  // exit logic above - only scrolling releases centered mode.
+  // Clicking a photo opens that plate. A click beside the photos has the same
+  // effect as a single scroll: it snaps into centered browsing. It doesn't
+  // participate in the continued-scrolling exit logic above - only scrolling
+  // releases centered mode.
+  let inquiryEmail = "";
+  let plateView = null; // set once /plate/view.js has loaded
+
+  function photoAt(e) {
+    const image = e.target.closest(".frame")?.querySelector("img");
+    if (!image) return null;
+    const r = image.getBoundingClientRect(); // a frame includes white space around its photo
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom ? image : null;
+  }
+
   stage.addEventListener("click", (e) => {
-    if (reordering) return;
-    if (e.target.closest(".handle")) return;
-    if (visible > 1.001) {
+    if (reordering || justReordered) return;
+    if (e.target.closest(".handle, #framesPerPageFloat")) return;
+    const image = photoAt(e);
+    if (image && plateView) {
+      velocity = 0; // hold the row still behind the plate
+      snapping = false;
+      clearTimeout(wheelIdleTimer);
+      clearTimeout(scrollClickTimer);
+      scrollClickCount = 0;
+      const idx = parseInt(image.parentElement.dataset.idx, 10);
+      plateView.open(image, imagesData[idx], idx + 1, inquiryEmail);
+    } else if (visible > 1.001) {
       enterCenteredMode();
     }
   });
@@ -912,6 +1102,7 @@
   let reorderStartX = 0;
   let reorderStartY = 0;
   let reorderActive = false;
+  let justReordered = false; // the click that ends a drag shouldn't open the photo
   let reorderGhost = null;
   let reorderTargetEl = null; // whichever adjacent neighbor is currently being evaluated/shrunk
   let blockedIdx = null; // the slot we most recently vacated - requires extra confidence to swap straight back into
@@ -934,6 +1125,7 @@
     // reorderGhost and strand the old ghost element in the DOM forever with
     // nothing left able to remove it. Always clear the slate first.
     forceCancelReorderDrag();
+    justReordered = false;
 
     reorderSourceIdx = parseInt(frameEl.dataset.idx, 10);
     reorderStartX = e.clientX;
@@ -977,6 +1169,7 @@
       if (Math.abs(dx) < REORDER_THRESHOLD && Math.abs(dy) < REORDER_THRESHOLD) return;
       // movement threshold cleared - actually start the drag now
       reorderActive = true;
+      justReordered = true;
       reordering = true;
       velocity = 0;
       snapping = false;
@@ -1330,6 +1523,7 @@
     imagesSlider.value = maxVisible;
     imagesVal.textContent = maxVisible.toFixed(0);
     updateFramesValuePosition();
+    inquiryEmail = s.inquiryEmail ?? "";
   }
 
   // The published list, or the original photos if the backend can't be reached.
@@ -1353,6 +1547,13 @@
 
   loadGallery();
   window.addEventListener("load", layout);
+
+  import("/plate/view.js").then(({ createPlateView }) => {
+    plateView = createPlateView();
+    // get the 3D frame ready once the page has settled, or as soon as it may be needed
+    setTimeout(plateView.prepare, 2500);
+    track.addEventListener("pointerover", plateView.prepare, { once: true });
+  }).catch(console.error);
 </script>
 
 </body>

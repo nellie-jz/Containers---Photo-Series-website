@@ -125,6 +125,22 @@ async function storePhoto(request, env) {
   return json({ src: `/photos/${hash}.jpg` }, 201);
 }
 
+// What a visitor sees beside an opened plate. All of it is optional.
+const INFO_FIELDS = ["name", "year", "edition", "price"];
+const MAX_INFO_LENGTH = 120;
+const EMAIL = /^[^\s@<>?&"]{1,64}@[^\s@<>?&"]+\.[^\s@<>?&"]+$/;
+
+// Returns the filled-in fields, or null if any of them isn't acceptable.
+function cleanInfo(info) {
+  const clean = {};
+  for (const field of INFO_FIELDS) {
+    const value = info?.[field] ?? "";
+    if (typeof value !== "string" || value.length > MAX_INFO_LENGTH) return null;
+    if (value.trim()) clean[field] = value.trim();
+  }
+  return clean;
+}
+
 const inRange = (n, min, max) => typeof n === "number" && n >= min && n <= max;
 
 function cleanGallery(body) {
@@ -132,19 +148,24 @@ function cleanGallery(body) {
   const images = [];
   for (const image of body.images) {
     if (!PHOTO_SRC.test(image?.src) || !inRange(image.aspect, 0.05, 20)) return null;
+    const info = cleanInfo(image.info);
+    if (!info) return null;
     images.push({
       src: image.src,
       aspect: image.aspect,
       fileNumber: Number.isSafeInteger(image.fileNumber) ? image.fileNumber : null,
+      ...(Object.keys(info).length && { info }),
     });
   }
   const s = body.settings;
   if (!inRange(s?.framesPerPage, 1, 6) || !inRange(s.friction, 0.85, 0.97) || !inRange(s.maxVelocity, 20, 100)) return null;
   const shadowDepth = s.shadowDepth ?? 1;
   if (!inRange(shadowDepth, 0, 2)) return null;
+  const inquiryEmail = s.inquiryEmail ?? "";
+  if (inquiryEmail !== "" && !(typeof inquiryEmail === "string" && inquiryEmail.length <= 200 && EMAIL.test(inquiryEmail))) return null;
   return {
     images,
-    settings: { framesPerPage: s.framesPerPage, friction: s.friction, maxVelocity: s.maxVelocity, shadowDepth },
+    settings: { framesPerPage: s.framesPerPage, friction: s.friction, maxVelocity: s.maxVelocity, shadowDepth, inquiryEmail },
     publishedAt: new Date().toISOString(),
   };
 }
