@@ -476,9 +476,9 @@ export function createPlate(canvas) {
   add(new THREE.PlaneGeometry(...opening), mainPrint, 0, FRAME_Y, FRAME_FRONT - PRINT_RECESS + 0.1);
   add(new THREE.PlaneGeometry(W - WOOD * 2 + 1, FRAME_H - WOOD * 2 + 1), paper, 0, FRAME_Y, -1).rotation.y = Math.PI;
 
-  // the frame's edge casts a very faint shadow onto the recessed print
+  // the frame's edge casts a faint shadow onto the recessed print
   const shade = canvasTexture(256, 384, (ctx, w, h) => {
-    for (const [x, y, gx, gy, a] of [[0, 0, 0, 14, 0.09], [0, 0, 10, 0, 0.06], [w, 0, w - 8, 0, 0.035], [0, h, 0, h - 5, 0.02]]) {
+    for (const [x, y, gx, gy, a] of [[0, 0, 0, 14, 0.19], [0, 0, 10, 0, 0.13], [w, 0, w - 8, 0, 0.075], [0, h, 0, h - 5, 0.045]]) {
       const g = ctx.createLinearGradient(x, y, gx, gy);
       g.addColorStop(0, `rgba(0,0,0,${a})`);
       g.addColorStop(1, "rgba(0,0,0,0)");
