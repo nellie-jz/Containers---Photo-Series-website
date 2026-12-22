@@ -10,7 +10,7 @@ import { plateInfo } from "./info.js";
 const PLATE_ASPECT = 10 / 21;
 const ZOOM_MS = 750; // also in the page's styles
 const BLEND_MS = 450;
-const TURN_AREA = 0.4; // share of the window, from its left side, where the cursor turns the frame
+const TURN_AREA = 0.5; // share of the window, from its left side, where the cursor turns the frame
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
