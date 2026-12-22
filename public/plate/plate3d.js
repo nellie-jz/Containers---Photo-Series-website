@@ -28,6 +28,7 @@ const FRAME_Y = -H / 2 + FRAME_H / 2;
 
 // Estimated from the photos rather than measured:
 const PRINT_RECESS = 4;     // how far the lower print sits behind the frame's face
+const PAPER = 0.5;          // the photo paper between the acrylic blocks, a touch thicker than real so it shows
 const WOOD = 16.5;          // width of the raw wood at the back
 const RING_TILT = 0.136;    // radians the hanging rings stand off the frame: about 2.6 mm at the tip
 const SIGNATURE = { w: 47.9, x: -30, fromBottom: 2 }; // on the back of the top print, as seen from behind
@@ -350,7 +351,7 @@ export function createPlate(canvas) {
     map: canvasTexture(256, 64, streaks([168, 170, 173], 40, 900)), roughness: 0.55, metalness: 0.75, envMapIntensity: 0.62,
   });
   const plexi = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, roughness: 0, metalness: 0, transmission: 1, ior: 1.49, thickness: 2,
+    color: 0xffffff, roughness: 0, metalness: 0, specularIntensity: 0, transmission: 1, ior: 1.49, thickness: 2,
     attenuationColor: new THREE.Color(0xdfe9ea), attenuationDistance: 160,
   });
   // The prints keep their own colors (emissive); only the reflection on top
@@ -367,9 +368,9 @@ export function createPlate(canvas) {
   add(slab, plexi, 0, PLEXI_Y, DEPTH / 4 + 0.08);
   add(slab, plexi, 0, PLEXI_Y, -DEPTH / 4 - 0.08);
   const sheet = new THREE.PlaneGeometry(W - 2, PLEXI_H - 1);
-  add(sheet, topPrint, 0, PLEXI_Y, 0.05);
+  add(sheet, topPrint, 0, PLEXI_Y, PAPER / 2);
   const topBack = paper.clone();
-  add(sheet, topBack, 0, PLEXI_Y, -0.05).rotation.y = Math.PI;
+  add(sheet, topBack, 0, PLEXI_Y, -PAPER / 2).rotation.y = Math.PI;
 
   const gloss = glossMaterial();
   const pane = new THREE.PlaneGeometry(W - EDGE_ROUND * 2, PLEXI_H - EDGE_ROUND * 2);
@@ -399,6 +400,8 @@ export function createPlate(canvas) {
     }),
     transparent: true, opacity: 0.6, depthWrite: false,
   });
+  const paperEdge = new THREE.MeshBasicMaterial({ color: 0xfaf8f3 });
+  const seamShade = new THREE.MeshBasicMaterial({ color: 0x5f666d, transparent: true, opacity: 0.5, depthWrite: false });
   const clearWidth = DEPTH / 2 - 0.9; // reaches the seam, stops short of the rounded outer corner
   for (const s of [-1, 1]) {
     const onEdge = (w, h, material, y, z, lift, order) => {
@@ -409,6 +412,9 @@ export function createPlate(canvas) {
     for (const block of [-1, 1]) {
       onEdge(clearWidth, PLEXI_H - EDGE_ROUND * 0.6, clearEdge, PLEXI_Y, block * (clearWidth / 2 + 0.1), 0.02, -2);
     }
+    // the paper's white edge, in the shaded groove between the blocks
+    onEdge(PAPER + 0.7, PLEXI_H - EDGE_ROUND, seamShade, PLEXI_Y, 0, 0.05, 1);
+    onEdge(PAPER, PLEXI_H - EDGE_ROUND, paperEdge, PLEXI_Y, 0, 0.08, 2);
     for (const sy of [-1, 1]) for (const z of MAGNET_Z) {
       onEdge(2.8, MAGNET_R * 2, magnetSide, PLEXI_Y + sy * (PLEXI_H / 2 - MAGNET_INSET), z, 0.07, 1);
     }
@@ -465,6 +471,13 @@ export function createPlate(canvas) {
   woodBack.position.set(0, FRAME_Y, -DEPTH / 2 - 0.1);
   woodBack.rotation.y = Math.PI;
   plate.add(woodBack);
+
+  // the joints between those pieces
+  const woodJoint = new THREE.MeshBasicMaterial({ color: 0x6b5136, transparent: true, opacity: 0.6 });
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    add(new THREE.PlaneGeometry(0.35, WOOD * Math.SQRT2 - 0.6), woodJoint,
+      sx * (W / 2 - WOOD / 2), FRAME_Y + sy * (FRAME_H / 2 - WOOD / 2), -DEPTH / 2 - 0.13).rotation.set(0, Math.PI, sx * sy * Math.PI / 4);
+  }
 
   // mitered corners
   const miter = new THREE.MeshBasicMaterial({ color: 0x8c8a86, transparent: true, opacity: 0.4 });
