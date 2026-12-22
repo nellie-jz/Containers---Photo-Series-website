@@ -1,0 +1,59 @@
+{
+  "images": [
+    {
+      "src": "/images/photo-01.jpg",
+      "aspect": 0.520625,
+      "fileNumber": 1
+    },
+    {
+      "src": "/images/photo-02.jpg",
+      "aspect": 0.520625,
+      "fileNumber": 2
+    },
+    {
+      "src": "/images/photo-03.jpg",
+      "aspect": 0.520625,
+      "fileNumber": 3
+    },
+    {
+      "src": "/images/photo-04.jpg",
+      "aspect": 0.520625,
+      "fileNumber": 4
+    },
+    {
+      "src": "/images/photo-05.jpg",
+      "aspect": 0.520625,
+      "fileNumber": 5
+    },
+    {
+      "src": "/images/photo-06.jpg",
+      "aspect": 0.520625,
+      "fileNumber": 6
+    },
+    {
+      "src": "/images/photo-07.jpg",
+      "aspect": 0.520625,
+      "fileNumber": 7
+    },
+    {
+      "src": "/images/photo-08.jpg",
+      "aspect": 0.520625,
+      "fileNumber": 8
+    },
+    {
+      "src": "/images/photo-09.jpg",
+      "aspect": 0.520625,
+      "fileNumber": 9
+    },
+    {
+      "src": "/images/photo-10.jpg",
+      "aspect": 0.520625,
+      "fileNumber": 10
+    }
+  ],
+  "settings": {
+    "framesPerPage": 4,
+    "friction": 0.92,
+    "maxVelocity": 55
+  }
+}
