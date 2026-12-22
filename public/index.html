@@ -528,6 +528,16 @@
   #plateInquire:focus-visible,
   #plateClose:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
 
+  /* A phone held sideways: sized to what the browser's bars leave visible, so the
+     frame isn't cut off as it turns. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 500px) and (pointer: coarse) {
+    #plateView { bottom: auto; height: 100vh; height: 100dvh; --plate-height: 94vh; --plate-height: 94dvh; }
+    #plateName { font-size: 21px; }
+    #plateFacts { margin-top: 12px; font-size: 13px; }
+    #plateFacts li { margin-bottom: 5px; }
+    #plateInquire { margin-top: 10px; padding: 9px 16px; }
+  }
+
   /* Upright windows and phones: the frame as large as fits, its info below, and
      the two centered together. A tap anywhere closes it, so there is no x. */
   @media (max-aspect-ratio: 1/1) {
