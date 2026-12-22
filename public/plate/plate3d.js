@@ -220,11 +220,11 @@ function mirrorWall(nx, ny, photo) {
       void main() {
         float wave = ripple(vMm);
         vec3 color = texture2D(photo, clamp(vPhoto + 0.035 * wave, 0.004, 0.996), 2.0).rgb;
-        vec3 mirrored = mix(vec3(0.62), color, mix(0.85, 0.5, vDepth));
+        vec3 mirrored = mix(vec3(0.34), color, mix(1.0, 0.78, vDepth));
         // polish: soft highlights that slide along the wall, and a bright rounded corner
         float a = fract(vAlong * 1.1 + 0.12 * vDepth + 0.10 * wave + vTurn * 0.9);
-        float shine = 0.36 * band(a, 0.15, 0.36, 0.035) + 0.45 * band(a, 0.41, 0.445, 0.018);
-        shine = max(shine, 0.8 * smoothstep(0.78, 0.97, vDepth + 0.05 * wave));
+        float shine = 0.25 * band(a, 0.15, 0.36, 0.035) + 0.34 * band(a, 0.41, 0.445, 0.018);
+        shine = max(shine, 0.75 * smoothstep(0.84, 0.98, vDepth + 0.05 * wave));
         mirrored = mix(mirrored, vec3(1.0), shine);
         vec2 bubble = bubbles(vMm, 0.30);
         mirrored = mix(mirrored, mirrored * 0.75, bubble.y);
