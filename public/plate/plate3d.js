@@ -20,6 +20,7 @@ const FRAME_FRONT = -DEPTH / 2 + FRAME_DEPTH;
 const EDGE_ROUND = 1.4;     // flame polishing rounds the acrylic's edges
 const FACE = 22.4;          // width of the white frame's face
 const MAGNET_R = 3.25;
+const MAGNET_Z = [-4.6, -1.55, 1.55, 4.6]; // two in each block, mirrored about the print
 const MAGNET_INSET = 15.7;  // magnet center to the plexiglass edge
 const PLEXI_Y = H / 2 - PLEXI_H / 2;
 const FRAME_Y = -H / 2 + FRAME_H / 2;
@@ -384,20 +385,31 @@ export function createPlate(canvas) {
     top.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
   }
 
-  // Keep the photo from showing through the front block's own cut edges: a pale
-  // layer sits under the edge finish, with the ends of the magnets drawn on it.
-  const clearEdge = new THREE.MeshBasicMaterial({ color: 0xf1f2f4, transparent: true, opacity: 0.9 });
-  const magnetSide = new THREE.MeshBasicMaterial({ color: 0x8f9194, transparent: true, opacity: 0.75 });
+  // Keep the photo from showing through the blocks' own cut edges: a pale layer
+  // sits under the edge finish. The magnets are drawn on top, at the same depth
+  // and height as the real ones, so the stack lines up from every side.
+  const clearEdge = new THREE.MeshBasicMaterial({ color: 0xf1f2f4, transparent: true, opacity: 0.92 });
+  const magnetSide = new THREE.MeshBasicMaterial({
+    map: canvasTexture(4, 64, (ctx, w, h) => {
+      const round = ctx.createLinearGradient(0, 0, 0, h);
+      [[0, "#77797c"], [0.28, "#e4e5e6"], [0.55, "#a4a6a9"], [1, "#66686b"]].forEach(([at, color]) => round.addColorStop(at, color));
+      ctx.fillStyle = round;
+      ctx.fillRect(0, 0, w, h);
+    }),
+    transparent: true, opacity: 0.6, depthWrite: false,
+  });
+  const clearWidth = DEPTH / 2 - 0.9; // reaches the seam, stops short of the rounded outer corner
   for (const s of [-1, 1]) {
     const onEdge = (w, h, material, y, z, lift, order) => {
       const mesh = add(new THREE.PlaneGeometry(w, h), material, s * (W / 2 + lift), y, z);
       mesh.rotation.y = s * Math.PI / 2;
       mesh.renderOrder = order;
     };
-    const clearWidth = DEPTH / 2 - 0.9; // reaches the seam, stops short of the rounded front corner
-    onEdge(clearWidth, PLEXI_H - EDGE_ROUND * 0.6, clearEdge, PLEXI_Y, clearWidth / 2 + 0.1, 0.02, -2);
-    for (const sy of [-1, 1]) for (const z of [1.6, 4.5]) {
-      onEdge(2.4, MAGNET_R * 2, magnetSide, PLEXI_Y + sy * (PLEXI_H / 2 - MAGNET_INSET), z, 0.03, -1);
+    for (const block of [-1, 1]) {
+      onEdge(clearWidth, PLEXI_H - EDGE_ROUND * 0.6, clearEdge, PLEXI_Y, block * (clearWidth / 2 + 0.1), 0.02, -2);
+    }
+    for (const sy of [-1, 1]) for (const z of MAGNET_Z) {
+      onEdge(2.8, MAGNET_R * 2, magnetSide, PLEXI_Y + sy * (PLEXI_H / 2 - MAGNET_INSET), z, 0.07, 1);
     }
   }
 
@@ -419,7 +431,7 @@ export function createPlate(canvas) {
 
   const disc = new THREE.CylinderGeometry(MAGNET_R, MAGNET_R, 2.9, 40);
   disc.rotateX(Math.PI / 2);
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const z of [-4.6, -1.55, 1.55, 4.6]) {
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const z of MAGNET_Z) {
     add(disc, nickel, sx * (W / 2 - MAGNET_INSET), PLEXI_Y + sy * (PLEXI_H / 2 - MAGNET_INSET), z);
   }
 
@@ -464,9 +476,9 @@ export function createPlate(canvas) {
   add(new THREE.PlaneGeometry(...opening), mainPrint, 0, FRAME_Y, FRAME_FRONT - PRINT_RECESS + 0.1);
   add(new THREE.PlaneGeometry(W - WOOD * 2 + 1, FRAME_H - WOOD * 2 + 1), paper, 0, FRAME_Y, -1).rotation.y = Math.PI;
 
-  // the frame's edge casts a soft shadow onto the recessed print
+  // the frame's edge casts a very faint shadow onto the recessed print
   const shade = canvasTexture(256, 384, (ctx, w, h) => {
-    for (const [x, y, gx, gy, a] of [[0, 0, 0, 14, 0.5], [0, 0, 10, 0, 0.35], [w, 0, w - 8, 0, 0.2], [0, h, 0, h - 5, 0.12]]) {
+    for (const [x, y, gx, gy, a] of [[0, 0, 0, 14, 0.09], [0, 0, 10, 0, 0.06], [w, 0, w - 8, 0, 0.035], [0, h, 0, h - 5, 0.02]]) {
       const g = ctx.createLinearGradient(x, y, gx, gy);
       g.addColorStop(0, `rgba(0,0,0,${a})`);
       g.addColorStop(1, "rgba(0,0,0,0)");
