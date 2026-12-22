@@ -309,6 +309,7 @@
     touch-action: none;
   }
 
+  @media (pointer: coarse) { .handle { pointer-events: none; } } /* for a mouse only; would catch taps near the edge */
   .handle.left { left: 0; }
   .handle.right { right: 0; }
 
@@ -394,7 +395,7 @@
       transform 0.75s cubic-bezier(0.4, 0, 0.1, 1), opacity 0.75s ease;
   }
 
-  .plate-open #stage #viewport-inner { transform: scale(0.72); opacity: 0.2; }
+  .plate-open #stage #viewport-inner { transform: translate(var(--row-x, 0px), var(--row-y, 0px)) scale(0.72); opacity: 0.2; }
   #framesPerPageFloat { transition: opacity 0.3s ease; }
   .plate-open #framesPerPageFloat { opacity: 0; }
   @media (max-aspect-ratio: 1/1) { #framesPerPageFloat { visibility: hidden; } }
@@ -474,7 +475,7 @@
     position: absolute;
     left: 75%;
     top: 50%;
-    width: min(400px, 2 * (75% - var(--frame-side)), 50% - 32px);
+    width: min(400px, 2 * (75% - var(--frame-side)), 50% - 32px, max(190px, var(--slot, 400px)));
     transform: translate(-50%, -50%);
     text-align: center;
     text-shadow: 0 0 6px #fff, 0 0 6px #fff, 0 0 14px #fff; /* lifts it off the faded photos */

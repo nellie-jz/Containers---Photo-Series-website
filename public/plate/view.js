@@ -10,6 +10,7 @@ import { plateInfo } from "./info.js";
 const PLATE_ASPECT = 10 / 21;
 const ZOOM_MS = 750; // also in the page's styles
 const BLEND_MS = 450;
+const ROW_SCALE = 0.72; // of the faded row, also in the page's styles
 const TURN_AREA = 0.5; // share of the window, from its left side, where the cursor turns the frame
 
 const upright = matchMedia("(max-aspect-ratio: 1/1)"); // the info is below the frame
@@ -116,15 +117,41 @@ export function createPlateView() {
     }
   }
 
-  // The transform that puts the large plate exactly over the photo in the row.
-  function overSource() {
+  // Runs `measure` with the row in its normal place, whatever it is doing.
+  function withRowAtRest(measure) {
     row.style.transition = "none";
     const wasOpen = document.body.classList.contains("plate-open");
     document.body.classList.remove("plate-open");
-    const from = source.getBoundingClientRect();
+    const result = measure();
     document.body.classList.toggle("plate-open", wasOpen);
     row.getBoundingClientRect(); // settle before transitions come back
     row.style.transition = "";
+    return result;
+  }
+
+  // Moves the faded row so that the empty spot the photo left is behind the info,
+  // which is made to fit between the photos on either side.
+  function placeRow() {
+    withRowAtRest(() => {
+      const photo = source.getBoundingClientRect();
+      const frame = source.parentElement.getBoundingClientRect();
+      const area = row.getBoundingClientRect();
+      const text = info.getBoundingClientRect();
+      const across = area.left + area.width / 2;
+      const down = area.top + area.height / 2;
+      const shift = (to, center, from) => to - (center + (from - center) * ROW_SCALE);
+      const x = shift(text.left + text.width / 2, across, photo.left + photo.width / 2);
+      const y = shift(text.top + text.height / 2, down, photo.top + photo.height / 2);
+      row.style.setProperty("--row-x", upright.matches ? "0px" : `${x}px`);
+      row.style.setProperty("--row-y", upright.matches ? "0px" : `${y}px`);
+      const gap = parseFloat(getComputedStyle(source.parentElement.parentElement).columnGap) + frame.width - photo.width;
+      info.style.setProperty("--slot", `${(photo.width + gap * 2) * ROW_SCALE - 16}px`);
+    });
+  }
+
+  // The transform that puts the large plate exactly over the photo in the row.
+  function overSource() {
+    const from = withRowAtRest(() => source.getBoundingClientRect());
 
     holder.style.transition = "none";
     holder.style.transform = "none";
@@ -152,6 +179,7 @@ export function createPlateView() {
     flat.style.fontSize = `${flat.offsetHeight * photo.aspect}px`; // scales the shadow, as in the row
     fade(flat, 1, 0);
     fade(canvas, 0, 0);
+    placeRow();
     const start = overSource();
     holder.style.transform = start;
     view.classList.add("open");
@@ -230,6 +258,13 @@ export function createPlateView() {
     stage.inert = false;
     source = null;
   }
+
+  // The row takes a moment to adjust to a new window size.
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (source && !closing()) placeRow(); }, 400);
+  });
 
   const closing = () => view.classList.contains("closing");
 
