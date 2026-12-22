@@ -108,6 +108,7 @@
   #stage {
     position: relative;
     height: 100vh;
+    height: 100dvh; /* what is visible above a phone browser's toolbar */
     overflow: hidden;
     background: #ffffff;
     border: none;
@@ -396,6 +397,7 @@
   .plate-open #stage #viewport-inner { transform: scale(0.72); opacity: 0.2; }
   #framesPerPageFloat { transition: opacity 0.3s ease; }
   .plate-open #framesPerPageFloat { opacity: 0; }
+  @media (max-aspect-ratio: 1/1) { #framesPerPageFloat { visibility: hidden; } }
 
   #plateView {
     --plate-height: 100vh; /* of the 3D picture, which leaves room around the frame */
@@ -625,6 +627,8 @@
   const leftHandle = document.querySelector(".handle.left");
   const rightHandle = document.querySelector(".handle.right");
 
+  const upright = matchMedia("(max-aspect-ratio: 1/1)");
+
   let stageHeight = 0;
   let minWidth = 0;
   let maxWidth = 0;
@@ -730,7 +734,8 @@
     // here (not just applied as an extra inset later) so the fitting math
     // below correctly shrinks images to fit the real available space,
     // rather than overflowing and getting clipped by that same amount.
-    const sliderZone = stageHeight / 20;
+    // Upright windows and phones have no slider, so the photos sit in the middle.
+    const sliderZone = upright.matches ? 0 : stageHeight / 20;
     const frameHeightFull = stageHeight - baseMargin * 2 - sliderZone; // display height at the base margin, before any fit-driven shrink
     const n = imagesData.length;
     // a frame is the photo plus the white space around it
@@ -764,8 +769,9 @@
         return Math.max(maxHeightForFit, minFrameHeight);
       }
 
-      // 9:16 and narrower (phones) always show one photo at a time
-      let N = currentWidth <= stageHeight * (9 / 16) + 1 ? 1 : Math.max(1, Math.round(maxVisible));
+      // phones, and anything 9:16 or narrower, always show one photo at a time
+      const phone = upright.matches && maxWidth <= 600;
+      let N = phone || currentWidth <= stageHeight * (9 / 16) + 1 ? 1 : Math.max(1, Math.round(maxVisible));
       frameHeight = frameHeightToFit(N);
       while (N > 1 && frameHeight * aspectsAvg * N > currentWidth + 0.01) {
         N -= 1;
