@@ -505,6 +505,7 @@
   }
 
   #plateFacts li { margin-bottom: 10px; overflow-wrap: break-word; text-wrap: balance; }
+  #plateFacts .material { max-width: 16em; margin-inline: auto; } /* two lines, however wide the window */
 
   #plateInquire {
     display: inline-block;
@@ -594,7 +595,7 @@
     }
     #plateFacts li { margin: 0; }
     #plateFacts li + li:not(.material)::before { content: "|"; margin: 0 0.7em; color: #999; }
-    #plateFacts .material { order: 1; flex-basis: 100%; }
+    #plateFacts .material { order: 1; flex-basis: 100%; max-width: none; }
     #plateInquire { margin-top: 14px; }
   }
 
