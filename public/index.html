@@ -399,6 +399,13 @@
   .plate-open #framesPerPageFloat { opacity: 0; }
   @media (max-aspect-ratio: 1/1) { #framesPerPageFloat { visibility: hidden; } }
 
+  /* A phone held sideways: a lower slider that shows only around scrolling. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 500px) and (pointer: coarse) {
+    #framesPerPageFloat { bottom: 2px; transition-duration: 0.7s; }
+    #framesPerPageFloat .frames-label { display: none; }
+    #framesPerPageFloat.resting:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+  }
+
   #plateView {
     --plate-height: 100vh; /* of the 3D picture, which leaves room around the frame */
     --plate-width: calc(var(--plate-height) * 0.62);
@@ -843,8 +850,29 @@
     const wrapped = ((pos % singleSetWidth) + singleSetWidth) % singleSetWidth;
     const x = -(wrapped + singleSetWidth);
     track.style.transform = `translate3d(${x}px, 0, 0)`;
+    showSlider();
     updateThumbnailOpacity();
   }
+
+  // The slider rests once the row has been still for a moment. The styles decide
+  // where resting makes it fade away: on phones held sideways.
+  const SLIDER_REST_DELAY = 1200; // ms
+  const sliderFloat = document.getElementById("framesPerPageFloat");
+  let sliderTimer = null;
+  let sliderHeld = false;
+
+  function showSlider() {
+    sliderFloat.classList.remove("resting");
+    clearTimeout(sliderTimer);
+    if (!sliderHeld) sliderTimer = setTimeout(() => sliderFloat.classList.add("resting"), SLIDER_REST_DELAY);
+  }
+  function holdSlider(held) {
+    if (held === sliderHeld) return;
+    sliderHeld = held;
+    showSlider();
+  }
+  sliderFloat.addEventListener("pointerdown", () => holdSlider(true));
+  for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, () => holdSlider(false));
 
   // Determines which images are currently visible on stage, plus whichever
   // single image sits immediately before and after that visible range, by
