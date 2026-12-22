@@ -416,7 +416,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(to left, rgba(255, 255, 255, 0.96) 60%, rgba(255, 255, 255, 0) 76%);
+    background: linear-gradient(to left, rgba(255, 255, 255, 0.96) 48%, rgba(255, 255, 255, 0) 66%);
     opacity: 0;
     transition: opacity 0.45s ease;
   }
@@ -458,14 +458,13 @@
 
   .turning.near { cursor: ew-resize; }
 
-  /* In the middle of the window, or as near to it as the frame allows. */
+  /* In the middle of the right half of the window. */
   #plateInfo {
     --frame-side: calc(var(--plate-center) + var(--plate-height) * 0.24);
-    --info-center: max(50%, var(--frame-side) + 140px);
     position: absolute;
-    left: var(--info-center);
+    left: 75%;
     top: 50%;
-    width: min(400px, 2 * (var(--info-center) - var(--frame-side)), 2 * (100% - var(--info-center)) - 32px);
+    width: min(400px, 2 * (75% - var(--frame-side)), 50% - 32px);
     transform: translate(-50%, -50%);
     text-align: center;
     opacity: 0;

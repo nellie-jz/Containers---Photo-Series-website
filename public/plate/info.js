@@ -4,7 +4,7 @@ const DEFAULTS = {
   year: "2026",
   edition: "Edition of 5",
   dimensions: '10" × 21"',
-  material: "Inkjet archival prints in magnetic acrylic block and wood frames with museum glass and aluminum hardware",
+  material: "Archival inkjet prints in custom acrylic block and wood frames",
   price: "$800",
 };
 
