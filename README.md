@@ -16,7 +16,7 @@ Drop photos on the admin page (an exported white margin with a baked-in shadow i
 
 ## Opened plates
 
-On touch screens, swiping sideways moves the row, which then settles centered.
+On touch screens, swiping sideways moves the row, which then settles centered. Holding a photo picks it up to move it, as dragging does with a mouse; that changes the order only for that visitor.
 
 Clicking a photo on the homepage opens that plate as a 3D frame, with its info beside it. Anything left empty uses the text in `public/plate/info.js`. The info and the address for purchase inquiries are filled in under Edit plate info on the admin page, then published like everything else.
 

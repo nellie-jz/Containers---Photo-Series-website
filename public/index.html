@@ -114,6 +114,9 @@
     border: none;
     flex-shrink: 0;
     touch-action: pan-y pinch-zoom; /* sideways swipes move the row */
+    -webkit-touch-callout: none; /* holding a photo picks it up */
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   #framesPerPageFloat {
@@ -271,6 +274,10 @@
     opacity: 0.92;
   }
 
+  /* Held by a finger, there is no grabbing cursor: the photo lifts instead. */
+  .drag-ghost.lifted img { animation: lift 0.18s ease-out both; }
+  @keyframes lift { from { transform: none; } to { transform: scale(1.04); } }
+
   .drag-ghost img {
     width: 100%;
     height: 100%;
@@ -391,11 +398,12 @@
 
   /* --- one plate, opened from the row --- */
   #stage #viewport-inner {
+    --row-scale: 0.72; /* of the faded row behind an opened plate */
     transition: top 0.3s ease, bottom 0.3s ease, left 0.3s ease, right 0.3s ease,
       transform 0.75s cubic-bezier(0.4, 0, 0.1, 1), opacity 0.75s ease;
   }
 
-  .plate-open #stage #viewport-inner { transform: translate(var(--row-x, 0px), var(--row-y, 0px)) scale(0.72); opacity: 0.2; }
+  .plate-open #stage #viewport-inner { transform: translate(var(--row-x, 0px), var(--row-y, 0px)) scale(var(--row-scale)); opacity: 0.2; }
   #framesPerPageFloat { transition: opacity 0.3s ease; }
   .plate-open #framesPerPageFloat { opacity: 0; }
   @media (max-aspect-ratio: 1/1) { #framesPerPageFloat { visibility: hidden; } }
@@ -475,7 +483,7 @@
     position: absolute;
     left: 75%;
     top: 50%;
-    width: min(400px, 2 * (75% - var(--frame-side)), 50% - 32px, max(190px, var(--slot, 400px)));
+    width: min(400px, 2 * (75% - var(--frame-side)), 50% - 32px, max(var(--least, 190px), var(--slot, 400px)));
     transform: translate(-50%, -50%);
     text-align: center;
     text-shadow: 0 0 6px #fff, 0 0 6px #fff, 0 0 14px #fff; /* lifts it off the faded photos */
@@ -536,10 +544,13 @@
      frame isn't cut off as it turns. */
   @media (min-aspect-ratio: 1/1) and (max-height: 500px) and (pointer: coarse) {
     #plateView { bottom: auto; height: 100vh; height: 100dvh; --plate-height: 94vh; --plate-height: 94dvh; }
-    #plateName { font-size: 21px; }
-    #plateFacts { margin-top: 12px; font-size: 13px; }
-    #plateFacts li { margin-bottom: 5px; }
-    #plateInquire { margin-top: 10px; padding: 9px 16px; }
+    /* the text fits in the empty spot of a slightly larger row */
+    #stage #viewport-inner { --row-scale: 0.82; }
+    #plateInfo { --least: 112px; }
+    #plateName { font-size: 18px; }
+    #plateFacts { margin-top: 8px; font-size: 12px; line-height: 1.35; }
+    #plateFacts li { margin-bottom: 4px; }
+    #plateInquire { margin-top: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.25; }
   }
 
   /* Upright windows and phones: the frame as large as fits, its info below, and
@@ -1145,11 +1156,14 @@
   // photo shows at a time, a swipe moves by one photo.
   const SWIPE_THRESHOLD = 8; // px of movement before a tap becomes a swipe
   const FLICK_SPEED = 0.12;  // px per ms at release that counts as a flick
+  const HOLD_MS = 400;       // a finger resting on a photo for this long picks it up
+  let holdTimer = null;
   let swipe = null;
   let justSwiped = false; // the click that ends a swipe shouldn't open the photo
 
   stage.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse") return;
+    clearTimeout(holdTimer);
     if (!e.isPrimary) return endSwipe(); // a second finger, such as a pinch
     if (e.target.closest("#framesPerPageFloat")) return;
     // touching a moving row stops it, unless it has all but arrived
@@ -1164,12 +1178,22 @@
     clearTimeout(wheelIdleTimer);
     clearTimeout(scrollClickTimer);
     scrollClickCount = 0;
-    swipe = { id: e.pointerId, startX: e.clientX, x: e.clientX, moving: false, caught: justSwiped, trail: [{ x: e.clientX, time: e.timeStamp }] };
+    justReordered = false;
+    const photo = photoAt(e);
+    if (photo && !justSwiped) {
+      holdTimer = setTimeout(() => {
+        swipe = null;
+        beginReorder(e, photo.parentElement);
+        pickUp(true);
+      }, HOLD_MS);
+    }
+    swipe = { id: e.pointerId, startX: e.clientX, startY: e.clientY, x: e.clientX, moving: false, caught: justSwiped, trail: [{ x: e.clientX, time: e.timeStamp }] };
   });
 
   window.addEventListener("pointermove", (e) => {
     if (!swipe || e.pointerId !== swipe.id) return;
     if (!swipe.moving) {
+      if (Math.hypot(e.clientX - swipe.startX, e.clientY - swipe.startY) >= SWIPE_THRESHOLD) clearTimeout(holdTimer);
       if (Math.abs(e.clientX - swipe.startX) < SWIPE_THRESHOLD) return;
       swipe.moving = justSwiped = true;
       swipe.x = e.clientX; // start from here, so the row doesn't jump
@@ -1183,6 +1207,7 @@
   });
 
   function endSwipe(e) {
+    clearTimeout(holdTimer);
     if (!swipe || (e && e.pointerId !== swipe.id)) return;
     const { moving, caught, trail } = swipe;
     swipe = null;
@@ -1206,6 +1231,11 @@
   }
   window.addEventListener("pointerup", endSwipe);
   window.addEventListener("pointercancel", endSwipe);
+
+  // Holding a photo picks it up, so the browser shouldn't open its own menu for the
+  // picture or start scrolling with it.
+  stage.addEventListener("contextmenu", (e) => { if (swipe || reordering) e.preventDefault(); });
+  stage.addEventListener("touchmove", (e) => { if (reordering) e.preventDefault(); }, { passive: false });
 
   let dragSide = null;
   let dragStartX = 0;
@@ -1261,10 +1291,16 @@
   let edgeScrollRunning = false;
   const EDGE_ZONE = 70;       // px from the stage edge that triggers auto-scroll
   const EDGE_MAX_SPEED = 16;  // px/frame once the cursor is right at the edge
+  let edgeZone = EDGE_ZONE;
+  let edgeMaxSpeed = EDGE_MAX_SPEED;
 
   function startReorderDrag(e, frameEl) {
-    if (e.pointerType !== "mouse") return; // a finger swipes the row instead
+    if (e.pointerType !== "mouse") return; // a finger has to hold the photo first
     if (e.button !== 0) return; // left click only
+    beginReorder(e, frameEl);
+  }
+
+  function beginReorder(e, frameEl) {
 
     // if a previous drag never reached its own cleanup (its pointerup was
     // missed for any reason), starting a new drag would otherwise overwrite
@@ -1304,6 +1340,22 @@
     return ghost;
   }
 
+  function pickUp(byTouch) {
+    reorderActive = true;
+    justReordered = true;
+    reordering = true;
+    velocity = 0;
+    snapping = false;
+    // a finger covers more of a small screen, and should pass one photo at a time
+    edgeZone = byTouch ? 44 : EDGE_ZONE;
+    edgeMaxSpeed = byTouch ? 7 : EDGE_MAX_SPEED;
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "grabbing";
+    reorderGhost.el = createGhost(reorderGhost.sourceEl, reorderGhost.rect);
+    reorderGhost.el.classList.toggle("lifted", byTouch);
+    markAllSourceCopies(reorderSourceIdx);
+  }
+
   function onReorderMove(e) {
     if (reorderSourceIdx === null) return;
     lastPointerX = e.clientX;
@@ -1313,16 +1365,7 @@
 
     if (!reorderActive) {
       if (Math.abs(dx) < REORDER_THRESHOLD && Math.abs(dy) < REORDER_THRESHOLD) return;
-      // movement threshold cleared - actually start the drag now
-      reorderActive = true;
-      justReordered = true;
-      reordering = true;
-      velocity = 0;
-      snapping = false;
-      document.body.style.userSelect = "none";
-      document.body.style.cursor = "grabbing";
-      reorderGhost.el = createGhost(reorderGhost.sourceEl, reorderGhost.rect);
-      markAllSourceCopies(reorderSourceIdx);
+      pickUp(false); // movement threshold cleared - actually start the drag now
     }
 
     reorderGhost.el.style.transform =
@@ -1472,12 +1515,12 @@
     const distFromLeft = clientX - stageRect.left;
     const distFromRight = stageRect.right - clientX;
 
-    if (distFromLeft < EDGE_ZONE) {
+    if (distFromLeft < edgeZone) {
       edgeScrollDir = -1;
-      edgeScrollSpeed = EDGE_MAX_SPEED * (1 - Math.max(distFromLeft, 0) / EDGE_ZONE);
-    } else if (distFromRight < EDGE_ZONE) {
+      edgeScrollSpeed = edgeMaxSpeed * (1 - Math.max(distFromLeft, 0) / edgeZone);
+    } else if (distFromRight < edgeZone) {
       edgeScrollDir = 1;
-      edgeScrollSpeed = EDGE_MAX_SPEED * (1 - Math.max(distFromRight, 0) / EDGE_ZONE);
+      edgeScrollSpeed = edgeMaxSpeed * (1 - Math.max(distFromRight, 0) / edgeZone);
     } else {
       edgeScrollDir = 0;
     }

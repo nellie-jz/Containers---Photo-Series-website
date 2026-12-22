@@ -10,7 +10,6 @@ import { plateInfo } from "./info.js";
 const PLATE_ASPECT = 10 / 21;
 const ZOOM_MS = 750; // also in the page's styles
 const BLEND_MS = 450;
-const ROW_SCALE = 0.72; // of the faded row, also in the page's styles
 const TURN_AREA = 0.5; // share of the window, from its left side, where the cursor turns the frame
 
 const upright = matchMedia("(max-aspect-ratio: 1/1)"); // the info is below the frame
@@ -139,13 +138,14 @@ export function createPlateView() {
       const text = info.getBoundingClientRect();
       const across = area.left + area.width / 2;
       const down = area.top + area.height / 2;
-      const shift = (to, center, from) => to - (center + (from - center) * ROW_SCALE);
+      const scale = parseFloat(getComputedStyle(row).getPropertyValue("--row-scale"));
+      const shift = (to, center, from) => to - (center + (from - center) * scale);
       const x = shift(text.left + text.width / 2, across, photo.left + photo.width / 2);
       const y = shift(text.top + text.height / 2, down, photo.top + photo.height / 2);
       row.style.setProperty("--row-x", upright.matches ? "0px" : `${x}px`);
       row.style.setProperty("--row-y", upright.matches ? "0px" : `${y}px`);
       const gap = parseFloat(getComputedStyle(source.parentElement.parentElement).columnGap) + frame.width - photo.width;
-      info.style.setProperty("--slot", `${(photo.width + gap * 2) * ROW_SCALE - 16}px`);
+      info.style.setProperty("--slot", `${(photo.width + gap * 2) * scale - 16}px`);
     });
   }
 
