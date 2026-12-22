@@ -112,6 +112,7 @@
     background: #ffffff;
     border: none;
     flex-shrink: 0;
+    touch-action: pan-y pinch-zoom; /* sideways swipes move the row */
   }
 
   #framesPerPageFloat {
@@ -633,6 +634,7 @@
   let wheelIdleTimer = null;
   const SNAP_IDLE_DELAY = 140;  // ms of no wheel input before snapping
   const SNAP_EASE = 0.14;       // easing used while gliding into a snapped position
+  let snapEase = SNAP_EASE;     // gentler after a swipe, to carry on at the finger's speed
   const MAX_WHEEL_DELTA = 160;  // clamp so one wheel/trackpad event can't inject a runaway jump
   let friction = 0.92;          // per-frame velocity decay - controlled by slider
   let maxVelocity = 55;         // px/frame speed ceiling - controlled by slider
@@ -885,7 +887,7 @@
     }
 
     if (snapping) {
-      pos += (snapTarget - pos) * SNAP_EASE;
+      pos += (snapTarget - pos) * snapEase;
       velocity = 0;
       if (Math.abs(snapTarget - pos) < 0.05) {
         pos = snapTarget;
@@ -926,7 +928,9 @@
     }
   }
 
-  function startSnap(direction) {
+  // Glides to the arrangement nearest to `from`, or with a direction, to the next
+  // one ahead of it that way.
+  function startSnap(direction, from = pos) {
     if (!centers.length || singleSetWidth <= 0) return;
     const halfViewport = innerWidthCurrent / 2;
 
@@ -936,7 +940,7 @@
     // individual image centers, so the two centermost images end up straddling
     // the window's center evenly, with matching half-gap margins on the outer edges.
     const N = Math.round(visible);
-    const useMidpoints = centeredModeActive && N % 2 === 0;
+    const useMidpoints = N % 2 === 0;
 
     let targets = centers;
     if (useMidpoints) {
@@ -954,9 +958,9 @@
 
     targets.forEach((c) => {
       const base = c - halfViewport; // pos value that would center this target
-      const k = Math.round((pos - base) / singleSetWidth);
-      const candidate = base + k * singleSetWidth; // nearest occurrence of that target to current pos
-      const dist = Math.abs(pos - candidate);
+      const k = Math.round((from - base) / singleSetWidth);
+      const candidate = base + k * singleSetWidth; // nearest occurrence of that target
+      const dist = Math.abs(from - candidate);
       if (dist < bestDist) {
         bestDist = dist;
         best = candidate;
@@ -964,7 +968,7 @@
       if (direction) {
         // only consider targets strictly ahead in the requested direction,
         // so a directional snap never bounces back to something behind
-        const diff = (candidate - pos) * direction;
+        const diff = (candidate - from) * direction;
         if (diff > 0.5 && diff < bestForwardDist) {
           bestForwardDist = diff;
           bestForward = candidate;
@@ -973,6 +977,7 @@
     });
 
     snapTarget = (direction && bestForward !== null) ? bestForward : best;
+    snapEase = SNAP_EASE;
     snapping = true;
     requestTick();
   }
@@ -1050,7 +1055,7 @@
   }
 
   stage.addEventListener("click", (e) => {
-    if (reordering || justReordered) return;
+    if (reordering || justReordered || justSwiped) return;
     if (e.target.closest(".handle, #framesPerPageFloat")) return;
     const image = photoAt(e);
     if (image && plateView) {
@@ -1066,11 +1071,79 @@
     }
   });
 
+  // --- swiping the row on touch screens ---
+  // The row follows the finger, then glides on and settles centered. While one
+  // photo shows at a time, a swipe moves by one photo.
+  const SWIPE_THRESHOLD = 8; // px of movement before a tap becomes a swipe
+  const FLICK_SPEED = 0.12;  // px per ms at release that counts as a flick
+  let swipe = null;
+  let justSwiped = false; // the click that ends a swipe shouldn't open the photo
+
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse") return;
+    if (!e.isPrimary) return endSwipe(); // a second finger, such as a pinch
+    if (e.target.closest("#framesPerPageFloat")) return;
+    // touching a moving row stops it, unless it has all but arrived
+    if (snapping && Math.abs(snapTarget - pos) < 4) {
+      pos = snapTarget;
+      snapping = false;
+      render();
+    }
+    justSwiped = snapping || velocity !== 0;
+    velocity = 0;
+    snapping = false;
+    clearTimeout(wheelIdleTimer);
+    clearTimeout(scrollClickTimer);
+    scrollClickCount = 0;
+    swipe = { id: e.pointerId, startX: e.clientX, x: e.clientX, moving: false, caught: justSwiped, trail: [{ x: e.clientX, time: e.timeStamp }] };
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    if (!swipe.moving) {
+      if (Math.abs(e.clientX - swipe.startX) < SWIPE_THRESHOLD) return;
+      swipe.moving = justSwiped = true;
+      swipe.x = e.clientX; // start from here, so the row doesn't jump
+    }
+    pos -= e.clientX - swipe.x;
+    swipe.x = e.clientX;
+    swipe.trail.push({ x: e.clientX, time: e.timeStamp });
+    while (swipe.trail.length > 2 && e.timeStamp - swipe.trail[0].time > 100) swipe.trail.shift();
+    rebase();
+    render();
+  });
+
+  function endSwipe(e) {
+    if (!swipe || (e && e.pointerId !== swipe.id)) return;
+    const { moving, caught, trail } = swipe;
+    swipe = null;
+    if (!moving) {
+      if (caught) startSnap();
+      return;
+    }
+    const first = trail[0];
+    const last = trail[trail.length - 1];
+    // a finger that rested before lifting has no speed left
+    const rested = !e || e.timeStamp - last.time > 80 || last.time === first.time;
+    const speed = rested ? 0 : (first.x - last.x) / (last.time - first.time); // px per ms
+    const perFrame = Math.max(-maxVelocity, Math.min(maxVelocity, speed * 16.7));
+    const glide = visible > 1 ? perFrame / (1 - friction) : 0;
+    startSnap(undefined, pos + glide);
+    const direction = Math.sign(speed);
+    if (Math.abs(speed) > FLICK_SPEED) {
+      if ((snapTarget - pos) * direction <= 0.5) startSnap(direction);
+      snapEase = Math.max(0.08, Math.min(SNAP_EASE, perFrame / (snapTarget - pos)));
+    }
+  }
+  window.addEventListener("pointerup", endSwipe);
+  window.addEventListener("pointercancel", endSwipe);
+
   let dragSide = null;
   let dragStartX = 0;
   let dragStartWidth = 0;
 
   function startDrag(e, side) {
+    if (e.pointerType !== "mouse") return; // a swipe can start at the edge too
     dragSide = side;
     dragStartX = e.clientX;
     dragStartWidth = currentWidth;
@@ -1121,7 +1194,8 @@
   const EDGE_MAX_SPEED = 16;  // px/frame once the cursor is right at the edge
 
   function startReorderDrag(e, frameEl) {
-    if (e.button !== undefined && e.button !== 0) return; // left click / primary touch only
+    if (e.pointerType !== "mouse") return; // a finger swipes the row instead
+    if (e.button !== 0) return; // left click only
 
     // if a previous drag never reached its own cleanup (its pointerup was
     // missed for any reason), starting a new drag would otherwise overwrite
@@ -1555,11 +1629,12 @@
     plateView = createPlateView();
     // get the 3D frame ready once the page has settled, but never while the row is moving
     setTimeout(function whenStill() {
-      if (velocity !== 0 || snapping || reordering) setTimeout(whenStill, 500);
+      if (velocity !== 0 || snapping || reordering || swipe) setTimeout(whenStill, 500);
       else plateView.prepare();
     }, 2000);
     // and put the photo that is about to be clicked on it
     const warm = (e, delay) => {
+      if (e.pointerType !== "mouse") return; // could be a swipe, which this would hold up
       const frame = e.target.closest(".frame");
       if (frame && !reordering && !snapping && velocity === 0) plateView.warm(frame.querySelector("img"), imagesData[frame.dataset.idx], delay);
     };
