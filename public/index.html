@@ -1180,20 +1180,28 @@
     scrollClickCount = 0;
     justReordered = false;
     const photo = photoAt(e);
+    let hold = null;
     if (photo && !justSwiped) {
-      holdTimer = setTimeout(() => {
+      hold = () => {
+        clearTimeout(holdTimer);
         swipe = null;
         beginReorder(e, photo.parentElement);
         pickUp(true);
-      }, HOLD_MS);
+      };
+      holdTimer = setTimeout(hold, HOLD_MS);
     }
-    swipe = { id: e.pointerId, startX: e.clientX, startY: e.clientY, x: e.clientX, moving: false, caught: justSwiped, trail: [{ x: e.clientX, time: e.timeStamp }] };
+    swipe = { id: e.pointerId, startX: e.clientX, startY: e.clientY, time: e.timeStamp, hold, x: e.clientX, moving: false, caught: justSwiped, trail: [{ x: e.clientX, time: e.timeStamp }] };
   });
 
   window.addEventListener("pointermove", (e) => {
     if (!swipe || e.pointerId !== swipe.id) return;
     if (!swipe.moving) {
-      if (Math.hypot(e.clientX - swipe.startX, e.clientY - swipe.startY) >= SWIPE_THRESHOLD) clearTimeout(holdTimer);
+      // the timer can be late on a busy page; go by when the finger landed
+      if (swipe.hold && e.timeStamp - swipe.time >= HOLD_MS) return swipe.hold();
+      if (Math.hypot(e.clientX - swipe.startX, e.clientY - swipe.startY) >= SWIPE_THRESHOLD) {
+        clearTimeout(holdTimer);
+        swipe.hold = null;
+      }
       if (Math.abs(e.clientX - swipe.startX) < SWIPE_THRESHOLD) return;
       swipe.moving = justSwiped = true;
       swipe.x = e.clientX; // start from here, so the row doesn't jump
