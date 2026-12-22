@@ -547,7 +547,7 @@
   let originalOrder = []; // snapshot for double-click revert
   let imagesData = [];
 
-  let maxVisible = 4;     // at widest, 16:9 - controlled by slider
+  let maxVisible = 4;     // at widest, 16:8 - controlled by slider
   const MIN_VISIBLE = 1;   // at narrowest, 9:16
   const COPIES = 3;        // duplicated sets for seamless looping
   const MARGIN_RATIO = 0.045; // base margin as a fraction of stage height
@@ -582,7 +582,7 @@
   let isSnapMode = false;
   let snapping = false;  // true while gliding into a snapped center (9:16, or centered-mode toggle)
   let centeredModeActive = false; // toggled on by a single scroll/click, off by continued scrolling - applies at any aspect ratio except the fixed 9:16 single-image mode
-  let currentT = 0; // 0 at 16:9, 1 at 9:16
+  let currentT = 0; // 0 at 16:8, 1 at 9:16
   let scrollClickCount = 0;
   let scrollClickTimer = null;
   const SCROLL_CLICK_WINDOW = 450; // ms - if a second scroll arrives within this window, it's continued scrolling, not a single click
@@ -632,12 +632,13 @@
 
   function computeBounds() {
     stageHeight = stage.getBoundingClientRect().height;
-    maxWidth = stageHeight * (16 / 9);
+    const atWidest = currentWidth === maxWidth; // also true on the first run, when both are 0
+    maxWidth = stageHeight * (16 / 8);
     minWidth = stageHeight * (9 / 16);
     const pageMax = window.innerWidth * 0.96;
     maxWidth = Math.min(maxWidth, pageMax);
     minWidth = Math.min(minWidth, maxWidth); // never let min exceed the clamped max
-    if (!currentWidth) currentWidth = maxWidth;
+    if (atWidest) currentWidth = maxWidth; // follow the browser window until a side is dragged in
     currentWidth = Math.min(Math.max(currentWidth, minWidth), maxWidth);
     baseMargin = Math.max(stageHeight * MARGIN_RATIO, MIN_MARGIN);
     margin = baseMargin; // applyWidth adds any extra needed to fit the requested image count
