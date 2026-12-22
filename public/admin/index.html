@@ -588,7 +588,7 @@
       <input type="email" id="inquiryEmail" maxlength="200" placeholder="name@example.com" autocomplete="email">
     </label>
     <p>The "Inquire about purchase" button appears once this is filled in. It opens an email to this address, so visitors can see the address.</p>
-    <p>Boxes left empty show the grey text on the site.</p>
+    <p>Boxes left empty show the grey text on the site. The price appears only where you fill it in.</p>
     <table id="infoRows">
       <thead><tr><th>Plate</th><th>Name</th><th>Year created</th><th>Edition</th><th>Dimensions</th><th>Material</th><th>Price</th></tr></thead>
       <tbody></tbody>
@@ -1757,7 +1757,8 @@
         input.maxLength = 200;
         input.value = photo.info?.[field] ?? "";
         input.setAttribute("aria-label", `${label}, plate ${number}`);
-        input.placeholder = innerWidth <= 640 ? `${label}: ${defaults[field]}` : defaults[field];
+        const standard = defaults[field] || "Not shown";
+        input.placeholder = innerWidth <= 640 ? `${label}: ${standard}` : standard;
         input.addEventListener("input", () => {
           photo.info = { ...photo.info, [field]: input.value.trim() };
         });

@@ -5,7 +5,7 @@ const DEFAULTS = {
   edition: "Edition of 5",
   dimensions: '10" × 21"',
   material: "Inkjet archival prints in custom acrylic block and wood frame",
-  price: "$800",
+  price: "", // not shown unless filled in
 };
 
 export const defaultInfo = (number) => ({ name: `Container ${String(number).padStart(2, "0")}`, ...DEFAULTS });

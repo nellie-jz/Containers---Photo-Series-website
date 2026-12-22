@@ -101,7 +101,7 @@ export function createPlateView() {
   function fillInfo(photo, position, inquiryEmail) {
     const details = plateInfo(photo, position);
     document.getElementById("plateName").textContent = details.name;
-    const lines = ["year", "edition", "dimensions", "material", "price"];
+    const lines = ["year", "edition", "dimensions", "material", "price"].filter((name) => details[name]);
     document.getElementById("plateFacts").replaceChildren(...lines.map((name) => {
       const item = document.createElement("li");
       item.className = name;
