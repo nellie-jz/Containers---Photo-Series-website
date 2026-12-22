@@ -184,11 +184,13 @@ export function createPlateView() {
     }
     const { left, width, height } = holder.getBoundingClientRect();
     const middle = left + width / 2;
+    // each side reaches as far as the window or the info allows
     const reach = height * 0.62;
     const beside = info.getBoundingClientRect();
-    const leftReach = beside.right < middle ? Math.min(reach, middle - beside.right - 8) : reach;
+    const leftReach = Math.min(reach, middle - 4);
+    const rightReach = beside.left > middle ? Math.min(reach, beside.left - middle - 8) : Math.min(reach, innerWidth - middle - 4);
     const offset = e.clientX - middle;
-    const across = offset / (offset < 0 ? leftReach : reach);
+    const across = offset / (offset < 0 ? leftReach : rightReach);
     const away = Math.abs(across) > 1.05 || info.contains(e.target) || closeButton.contains(e.target);
     target = away ? 0 : Math.max(-1, Math.min(1, across)) * Math.PI;
   });

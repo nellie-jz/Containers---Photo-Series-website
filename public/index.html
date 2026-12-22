@@ -399,6 +399,7 @@
   #plateView {
     --plate-height: 100vh; /* of the 3D picture, which leaves room around the frame */
     --plate-width: calc(var(--plate-height) * 0.62);
+    --plate-center: max(26%, var(--plate-height) * 0.27); /* from the left side of the window */
     position: fixed;
     inset: 0;
     z-index: 60;
@@ -415,7 +416,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(to right, rgba(255, 255, 255, 0.96) 18%, rgba(255, 255, 255, 0) 40%);
+    background: linear-gradient(to left, rgba(255, 255, 255, 0.96) 26%, rgba(255, 255, 255, 0) 48%);
     opacity: 0;
     transition: opacity 0.45s ease;
   }
@@ -425,7 +426,7 @@
   #plateHolder {
     position: absolute;
     top: calc(50% - var(--plate-height) / 2);
-    left: calc(42% - var(--plate-width) / 2);
+    left: calc(var(--plate-center) - var(--plate-width) / 2);
     width: var(--plate-width);
     height: var(--plate-height);
     transition: transform 0.65s cubic-bezier(0.3, 0, 0.15, 1);
@@ -456,10 +457,9 @@
 
   #plateInfo {
     position: absolute;
-    left: 6vw;
+    right: 6vw;
     top: 50%;
-    width: calc(42% - 6vw - var(--plate-height) * 0.24);
-    max-width: 300px;
+    width: min(280px, 94% - var(--plate-center) - var(--plate-height) * 0.27);
     transform: translateY(-50%);
     opacity: 0;
     transition: opacity 0.25s ease;
@@ -471,21 +471,18 @@
   #plateName { font-size: 26px; font-weight: 400; line-height: 1.2; color: #111; overflow-wrap: break-word; }
 
   #plateFacts {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 8px 18px;
-    margin-top: 20px;
-    font-size: 14px;
+    margin-top: 24px;
+    font-size: 15px;
     line-height: 1.4;
   }
 
   #plateFacts:empty { display: none; }
-  #plateFacts dt { color: #6b6b6b; }
-  #plateFacts dd { min-width: 0; overflow-wrap: break-word; }
+  #plateFacts dt { color: #6b6b6b; font-size: 12px; }
+  #plateFacts dd { min-width: 0; margin-bottom: 14px; overflow-wrap: break-word; }
 
   #plateInquire {
     display: inline-block;
-    margin-top: 28px;
+    margin-top: 18px;
     padding: 12px 18px;
     border: 1px solid #111;
     color: #111;
@@ -534,7 +531,9 @@
       transform: none;
     }
     #plateName { font-size: 21px; }
-    #plateFacts { margin-top: 10px; gap: 3px 16px; font-size: 13px; }
+    #plateFacts { display: grid; grid-template-columns: auto 1fr; gap: 3px 16px; margin-top: 10px; font-size: 13px; }
+    #plateFacts dt { font-size: inherit; }
+    #plateFacts dd { margin: 0; }
     #plateInquire { margin-top: 14px; }
   }
 
