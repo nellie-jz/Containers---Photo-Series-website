@@ -12,6 +12,7 @@ const ZOOM_MS = 750; // also in the page's styles
 const BLEND_MS = 450;
 const TURN_AREA = 0.5; // share of the window, from its left side, where the cursor turns the frame
 
+const upright = matchMedia("(max-aspect-ratio: 1/1)"); // the info is below the frame
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -33,6 +34,7 @@ export function createPlateView() {
   let angle = 0;
   let target = 0;
   let drag = null;
+  let dragged = 0;        // how far a finger has moved, to tell a turn from a tap
   let near = false;       // whether the cursor is turning the frame
   let easeFrom = 0;       // when the frame last started or stopped following
   let shown = "";         // address of the photo the 3D frame currently has
@@ -247,6 +249,7 @@ export function createPlateView() {
     if (closing() || performance.now() - openedAt < ZOOM_MS * 0.8) return; // still on the move
     if (e.pointerType !== "mouse") {
       if (drag === null) return;
+      dragged += Math.abs(e.clientX - drag);
       target += (e.clientX - drag) * 0.012;
       drag = e.clientX;
       return;
@@ -264,6 +267,7 @@ export function createPlateView() {
     if (isNear) target = across * Math.PI;
   });
   view.addEventListener("pointerdown", (e) => {
+    dragged = 0;
     if (e.pointerType !== "mouse" && holder.contains(e.target)) drag = e.clientX;
   });
   for (const type of ["pointerup", "pointercancel"]) view.addEventListener(type, () => { drag = null; });
@@ -272,7 +276,9 @@ export function createPlateView() {
   view.addEventListener("click", (e) => {
     // a double-click on a photo shouldn't open it and close it again
     if (performance.now() - openedAt < 400) return;
-    if (closeButton.contains(e.target) || !(holder.contains(e.target) || info.contains(e.target))) close();
+    if (dragged > 8 || document.getElementById("plateInquire").contains(e.target)) return;
+    const beside = !holder.contains(e.target) && !info.contains(e.target);
+    if (upright.matches || beside) close();
   });
   window.addEventListener("keydown", (e) => {
     if (!source || closing()) return;

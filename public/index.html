@@ -519,23 +519,34 @@
   #plateInquire:focus-visible,
   #plateClose:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
 
-  /* Narrow windows and phones: the frame on top, its info below. */
+  /* Upright windows and phones: the frame as large as fits, its info below, and
+     the two centered together. A tap anywhere closes it, so there is no x. */
   @media (max-aspect-ratio: 1/1) {
-    #plateView { --plate-height: min(74vh, 150vw); --plate-height: min(74dvh, 150vw); }
-    #plateView::before { background: linear-gradient(to top, rgba(255, 255, 255, 0.96) 22%, rgba(255, 255, 255, 0) 42%); }
-    #plateHolder { top: 0; left: calc(50% - var(--plate-width) / 2); }
+    #plateView {
+      --screen: 100vh;
+      --screen: 100dvh;
+      --space: max(24px, 3.5vh); /* between the frame and its info, which it comes closer to as it turns */
+      --info-height: 140px;
+      --plate-height: min(197vw, (var(--screen) - var(--info-height) - var(--space) - max(36px, 7vh)) / 0.83);
+      --frame-height: calc(var(--plate-height) * 0.83); /* the frame within its picture */
+      --frame-top: calc((var(--screen) - var(--frame-height) - var(--space) - var(--info-height)) / 2);
+    }
+    #plateView:has(#plateInquire[hidden]) { --info-height: 82px; }
+    #plateView::before { background: linear-gradient(to top, rgba(255, 255, 255, 0.96) 26%, rgba(255, 255, 255, 0) 46%); }
+    #plateHolder {
+      top: calc(var(--frame-top) - var(--plate-height) * 0.085);
+      left: calc(50% - var(--plate-width) / 2);
+    }
     #plateInfo {
-      top: calc(var(--plate-height) * 0.95);
+      top: calc(var(--frame-top) + var(--frame-height) + var(--space));
       left: 12px;
       right: 12px;
       width: auto;
       max-width: 600px;
-      max-height: calc(100% - var(--plate-height) * 0.95);
       margin: 0 auto;
-      padding-bottom: 20px;
-      overflow-y: auto;
       transform: none;
     }
+    #plateClose:not(:focus-visible) { opacity: 0; pointer-events: none; } /* still there for keyboards and screen readers */
     #plateName { font-size: 21px; }
     /* Two lines: year | edition | size | price, then the material. */
     #plateFacts {
