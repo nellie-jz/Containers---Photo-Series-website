@@ -471,7 +471,7 @@
 
   #infoDialog {
     margin: auto;
-    width: min(860px, 94vw);
+    width: min(1180px, 94vw);
     max-height: 88vh;
     padding: 24px;
     border: 1px solid #ccc;
@@ -490,6 +490,7 @@
   #infoRows { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
   #infoRows th { text-align: left; font-weight: 500; color: #666; padding: 4px 6px; }
   #infoRows td { padding: 4px 6px; }
+  #infoRows th:nth-child(6) { width: 30%; }
   #infoRows img { display: block; height: 46px; border-radius: 2px; }
   #infoRows .plate-cell { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 
@@ -586,8 +587,9 @@
       <input type="email" id="inquiryEmail" maxlength="200" placeholder="name@example.com" autocomplete="email">
     </label>
     <p>The "Inquire about purchase" button appears once this is filled in. It opens an email to this address, so visitors can see the address.</p>
+    <p>Boxes left empty show the grey text on the site.</p>
     <table id="infoRows">
-      <thead><tr><th>Plate</th><th>Name</th><th>Year created</th><th>Edition</th><th>Price</th></tr></thead>
+      <thead><tr><th>Plate</th><th>Name</th><th>Year created</th><th>Edition</th><th>Dimensions</th><th>Material</th><th>Price</th></tr></thead>
       <tbody></tbody>
     </table>
     <button class="button" type="submit">Done</button>
@@ -1726,16 +1728,18 @@
   });
 
   // --- plate info: what visitors see beside an opened plate ---
-  const INFO_FIELDS = [["name", "Name"], ["year", "Year created"], ["edition", "Edition"], ["price", "Price"]];
+  const INFO_FIELDS = [["name", "Name"], ["year", "Year created"], ["edition", "Edition"], ["dimensions", "Dimensions"], ["material", "Material"], ["price", "Price"]];
   const infoDialog = document.getElementById("infoDialog");
   const inquiryInput = document.getElementById("inquiryEmail");
   let inquiryEmail = "";
 
-  function openPlateInfo() {
-    if (publishing) return;
+  async function openPlateInfo() {
+    const { defaultInfo } = await import("/plate/info.js");
+    if (publishing || infoDialog.open) return;
     inquiryInput.value = inquiryEmail;
     infoDialog.querySelector("tbody").replaceChildren(...imagesData.map((photo, i) => {
       const number = photo.fileNumber ?? i + 1;
+      const defaults = defaultInfo(number);
       const row = document.createElement("tr");
       const plate = document.createElement("td");
       const cell = document.createElement("div");
@@ -1749,10 +1753,10 @@
       for (const [field, label] of INFO_FIELDS) {
         const input = document.createElement("input");
         input.type = "text";
-        input.maxLength = 120;
+        input.maxLength = 200;
         input.value = photo.info?.[field] ?? "";
         input.setAttribute("aria-label", `${label}, plate ${number}`);
-        if (innerWidth <= 640) input.placeholder = label;
+        input.placeholder = innerWidth <= 640 ? `${label}: ${defaults[field]}` : defaults[field];
         input.addEventListener("input", () => {
           photo.info = { ...photo.info, [field]: input.value.trim() };
         });

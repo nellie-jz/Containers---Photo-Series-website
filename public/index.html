@@ -416,7 +416,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(to left, rgba(255, 255, 255, 0.96) 26%, rgba(255, 255, 255, 0) 48%);
+    background: linear-gradient(to left, rgba(255, 255, 255, 0.96) 60%, rgba(255, 255, 255, 0) 76%);
     opacity: 0;
     transition: opacity 0.45s ease;
   }
@@ -456,14 +456,18 @@
       rgba(0, 0, 0, var(--shadow-opacity, 0.31));
   }
 
-  .turning #plateHolder { cursor: ew-resize; }
+  .turning.near { cursor: ew-resize; }
 
+  /* In the middle of the window, or as near to it as the frame allows. */
   #plateInfo {
+    --frame-side: calc(var(--plate-center) + var(--plate-height) * 0.24);
+    --info-center: max(50%, var(--frame-side) + 140px);
     position: absolute;
-    right: 6vw;
+    left: var(--info-center);
     top: 50%;
-    width: min(280px, 94% - var(--plate-center) - var(--plate-height) * 0.27);
-    transform: translateY(-50%);
+    width: min(400px, 2 * (var(--info-center) - var(--frame-side)), 2 * (100% - var(--info-center)) - 32px);
+    transform: translate(-50%, -50%);
+    text-align: center;
     opacity: 0;
     transition: opacity 0.25s ease;
   }
@@ -477,11 +481,10 @@
     margin-top: 24px;
     font-size: 15px;
     line-height: 1.4;
+    list-style: none;
   }
 
-  #plateFacts:empty { display: none; }
-  #plateFacts dt { color: #6b6b6b; font-size: 12px; }
-  #plateFacts dd { min-width: 0; margin-bottom: 14px; overflow-wrap: break-word; }
+  #plateFacts li { margin-bottom: 10px; overflow-wrap: break-word; text-wrap: balance; }
 
   #plateInquire {
     display: inline-block;
@@ -534,9 +537,8 @@
       transform: none;
     }
     #plateName { font-size: 21px; }
-    #plateFacts { display: grid; grid-template-columns: auto 1fr; gap: 3px 16px; margin-top: 10px; font-size: 13px; }
-    #plateFacts dt { font-size: inherit; }
-    #plateFacts dd { margin: 0; }
+    #plateFacts { margin-top: 8px; font-size: 13px; }
+    #plateFacts li { margin-bottom: 3px; }
     #plateInquire { margin-top: 14px; }
   }
 
@@ -577,7 +579,7 @@
   </div>
   <div id="plateInfo">
     <h2 id="plateName"></h2>
-    <dl id="plateFacts"></dl>
+    <ul id="plateFacts"></ul>
     <a id="plateInquire" hidden>Inquire about purchase</a>
   </div>
   <button id="plateClose" type="button" aria-label="Close">&times;</button>

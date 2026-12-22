@@ -351,7 +351,7 @@ export function createPlate(canvas) {
     map: canvasTexture(256, 64, streaks([168, 170, 173], 40, 900)), roughness: 0.55, metalness: 0.75, envMapIntensity: 0.62,
   });
   const plexi = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, roughness: 0, metalness: 0, specularIntensity: 0, transmission: 1, ior: 1.49, thickness: 2,
+    color: 0xffffff, roughness: 0, metalness: 0, specularIntensity: 0.05, transmission: 1, ior: 1.49, thickness: 2,
     attenuationColor: new THREE.Color(0xdfe9ea), attenuationDistance: 160,
   });
   // The prints keep their own colors (emissive); only the reflection on top

@@ -5,9 +5,12 @@
 // on the way. The photo under the cursor is prepared in 3D ahead of the click. If the browser can't draw 3D, or the
 // photo isn't of a 10 x 21 inch plate, the flat copy simply stays.
 
+import { plateInfo } from "./info.js";
+
 const PLATE_ASPECT = 10 / 21;
 const ZOOM_MS = 750; // also in the page's styles
 const BLEND_MS = 450;
+const NEAR = 0.2; // margin around the frame, as a share of its size, where the cursor turns it
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -30,6 +33,8 @@ export function createPlateView() {
   let angle = 0;
   let target = 0;
   let drag = null;
+  let near = false;       // whether the cursor is turning the frame
+  let easeFrom = 0;       // when the frame last started or stopped following
   let shown = "";         // address of the photo the 3D frame currently has
   let warmTimer = null;
 
@@ -92,29 +97,24 @@ export function createPlateView() {
   }
 
   function fillInfo(photo, position, inquiryEmail) {
-    const details = photo.info ?? {};
-    const number = `Plate ${photo.fileNumber ?? position}`;
-    document.getElementById("plateName").textContent = details.name || number;
-    const list = document.getElementById("plateFacts");
-    list.replaceChildren();
-    const facts = [
-      ["Number", details.name ? String(photo.fileNumber ?? position) : ""],
-      ["Year", details.year],
-      ["Edition", details.edition],
-      ["Price", details.price],
+    const details = plateInfo(photo, position);
+    document.getElementById("plateName").textContent = details.name;
+    const lines = [
+      `Year: ${details.year}`,
+      details.edition,
+      `Dimensions: ${details.dimensions}`,
+      `Material: ${details.material}`,
+      `Price: ${details.price}`,
     ];
-    for (const [label, value] of facts) {
-      if (!value) continue;
-      const term = document.createElement("dt");
-      const text = document.createElement("dd");
-      term.textContent = label;
-      text.textContent = value;
-      list.append(term, text);
-    }
+    document.getElementById("plateFacts").replaceChildren(...lines.map((line) => {
+      const item = document.createElement("li");
+      item.textContent = line;
+      return item;
+    }));
     const inquire = document.getElementById("plateInquire");
     inquire.hidden = !inquiryEmail;
     if (inquiryEmail) {
-      const subject = details.name ? `Inquiry about ${details.name} (${number})` : `Inquiry about ${number}`;
+      const subject = `Inquiry about ${details.name}`;
       inquire.href = `mailto:${inquiryEmail}?subject=${encodeURIComponent(subject)}`;
     }
   }
@@ -145,6 +145,8 @@ export function createPlateView() {
     openedAt = performance.now();
     angle = target = 0;
     drag = null;
+    near = false;
+    view.classList.remove("near");
     fillInfo(photo, position, inquiryEmail);
     const ready = canBe3D(photo) && load(image);
 
@@ -176,22 +178,22 @@ export function createPlateView() {
     // The frame fades in on top of the photo, which only leaves once it is covered.
     fade(canvas, 1, BLEND_MS);
     view.classList.add("turning");
-    const began = performance.now();
-    requestAnimationFrame((time) => turn(time, time, began, now));
+    easeFrom = performance.now();
+    requestAnimationFrame((time) => turn(time, time, now));
     await wait(calm.matches ? 0 : BLEND_MS);
     if (now === visit) fade(flat, 0, 200);
   }
 
-  function turn(time, last, began, now) {
+  function turn(time, last, now) {
     if (now !== visit) return;
     // follows the cursor lazily at first, then more closely
-    const settled = Math.min(1, Math.max(0, (time - began) / 1600));
+    const settled = Math.min(1, Math.max(0, (time - easeFrom) / 1600));
     const lag = 650 - 490 * settled;
     const ease = calm.matches ? 1 : 1 - Math.exp(-(time - last) / lag);
     angle = Math.abs(target - angle) < 0.0005 ? target : angle + (target - angle) * ease;
     plate.setAngle(angle);
     plate.render();
-    requestAnimationFrame((next) => turn(next, time, began, now));
+    requestAnimationFrame((next) => turn(next, time, now));
   }
 
   async function close() {
@@ -234,8 +236,17 @@ export function createPlateView() {
 
   const closing = () => view.classList.contains("closing");
 
-  // Across the frame and the space around it, the cursor turns it from its back
-  // (far left) through the front (over the middle) to its back again (far right).
+  function follow(isNear) {
+    if (isNear === near) return;
+    near = isNear;
+    easeFrom = performance.now(); // start and stop following gently
+    view.classList.toggle("near", near);
+    if (!near) target = 0;
+  }
+
+  // The cursor turns the frame only while it is on it or within a margin around it:
+  // from its back (left end) through the front (middle) to its back again (right
+  // end). Anywhere else, the frame rests facing front.
   view.addEventListener("pointermove", (e) => {
     if (closing() || performance.now() - openedAt < ZOOM_MS * 0.8) return; // still on the move
     if (e.pointerType !== "mouse") {
@@ -244,23 +255,25 @@ export function createPlateView() {
       drag = e.clientX;
       return;
     }
-    const { left, width, height } = holder.getBoundingClientRect();
-    const middle = left + width / 2;
-    // each side reaches as far as the window or the info allows
-    const reach = height * 0.62;
+    const frame = flat.getBoundingClientRect();
+    const middle = frame.left + frame.width / 2;
+    const reach = frame.width * (0.5 + NEAR);
     const beside = info.getBoundingClientRect();
-    const leftReach = Math.min(reach, middle - 4);
-    const rightReach = beside.left > middle ? Math.min(reach, beside.left - middle - 8) : Math.min(reach, innerWidth - middle - 4);
+    const rightReach = beside.left > middle ? Math.min(reach, beside.left - middle - 8) : reach;
     const offset = e.clientX - middle;
-    const across = offset / (offset < 0 ? leftReach : rightReach);
-    const away = Math.abs(across) > 1.05 || info.contains(e.target) || closeButton.contains(e.target);
-    target = away ? 0 : Math.max(-1, Math.min(1, across)) * Math.PI;
+    const across = offset / (offset < 0 ? reach : rightReach);
+    const above = frame.top - frame.height * NEAR;
+    const below = frame.bottom + frame.height * NEAR;
+    const isNear = Math.abs(across) <= 1 && e.clientY >= above && e.clientY <= below &&
+      !info.contains(e.target) && !closeButton.contains(e.target);
+    follow(isNear);
+    if (isNear) target = across * Math.PI;
   });
   view.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "mouse" && holder.contains(e.target)) drag = e.clientX;
   });
   for (const type of ["pointerup", "pointercancel"]) view.addEventListener(type, () => { drag = null; });
-  document.documentElement.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") target = 0; });
+  document.documentElement.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") follow(false); });
 
   view.addEventListener("click", (e) => {
     // a double-click on a photo shouldn't open it and close it again

@@ -125,9 +125,10 @@ async function storePhoto(request, env) {
   return json({ src: `/photos/${hash}.jpg` }, 201);
 }
 
-// What a visitor sees beside an opened plate. All of it is optional.
-const INFO_FIELDS = ["name", "year", "edition", "price"];
-const MAX_INFO_LENGTH = 120;
+// What a visitor sees beside an opened plate. All of it is optional: public/plate/info.js
+// has the text used for anything left empty.
+const INFO_FIELDS = ["name", "year", "edition", "dimensions", "material", "price"];
+const MAX_INFO_LENGTH = 200;
 const EMAIL = /^[^\s@<>?&"]{1,64}@[^\s@<>?&"]+\.[^\s@<>?&"]+$/;
 
 // Returns the filled-in fields, or null if any of them isn't acceptable.
