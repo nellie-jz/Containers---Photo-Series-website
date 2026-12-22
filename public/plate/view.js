@@ -10,7 +10,7 @@ import { plateInfo } from "./info.js";
 const PLATE_ASPECT = 10 / 21;
 const ZOOM_MS = 750; // also in the page's styles
 const BLEND_MS = 450;
-const NEAR = 0.2; // margin around the frame, as a share of its size, where the cursor turns it
+const TURN_AREA = 0.4; // share of the window, from its left side, where the cursor turns the frame
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -238,9 +238,10 @@ export function createPlateView() {
     if (!near) target = 0;
   }
 
-  // The cursor turns the frame only while it is on it or within a margin around it:
-  // from its back (left end) through the front (middle) to its back again (right
-  // end). Anywhere else, the frame rests facing front.
+  // Across the left part of the window, the cursor turns the frame: from its back
+  // (left end) through the front (over its middle) to its back again (right end).
+  // Anywhere else, the frame rests facing front. In narrow windows, where the frame
+  // is in the middle, a margin around it takes the place of the left part.
   view.addEventListener("pointermove", (e) => {
     if (closing() || performance.now() - openedAt < ZOOM_MS * 0.8) return; // still on the move
     if (e.pointerType !== "mouse") {
@@ -251,15 +252,13 @@ export function createPlateView() {
     }
     const frame = flat.getBoundingClientRect();
     const middle = frame.left + frame.width / 2;
-    const reach = frame.width * (0.5 + NEAR);
-    const beside = info.getBoundingClientRect();
-    const rightReach = beside.left > middle ? Math.min(reach, beside.left - middle - 8) : reach;
+    const infoBeside = info.getBoundingClientRect().left > frame.right;
+    const margin = frame.width * 0.2;
+    const start = infoBeside ? 0 : frame.left - margin;
+    const end = infoBeside ? Math.max(innerWidth * TURN_AREA, frame.right) : frame.right + margin;
     const offset = e.clientX - middle;
-    const across = offset / (offset < 0 ? reach : rightReach);
-    const above = frame.top - frame.height * NEAR;
-    const below = frame.bottom + frame.height * NEAR;
-    const isNear = Math.abs(across) <= 1 && e.clientY >= above && e.clientY <= below &&
-      !info.contains(e.target) && !closeButton.contains(e.target);
+    const across = offset / (offset < 0 ? middle - start : end - middle);
+    const isNear = Math.abs(across) <= 1 && !info.contains(e.target) && !closeButton.contains(e.target);
     follow(isNear);
     if (isNear) target = across * Math.PI;
   });
