@@ -304,9 +304,10 @@ const cutTopPrint = (image) => cutPrint(image, 0, 0, W, PLEXI_H, (ctx, scale) =>
   }
 });
 
+const MAX_PIXELS = 2.6e6; // of the picture on screens denser than 2
+
 export function createPlate(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   // what shows through the plexiglass is drawn separately; keep it sharp on ordinary screens
   renderer.transmissionResolutionScale = window.devicePixelRatio >= 2 ? 1 : 2;
   renderer.toneMapping = THREE.NoToneMapping; // keep the photos' own colors
@@ -354,6 +355,12 @@ export function createPlate(canvas) {
     color: 0xffffff, roughness: 0, metalness: 0, specularIntensity: 0.05, transmission: 1, ior: 1.49, thickness: 2,
     attenuationColor: new THREE.Color(0xdfe9ea), attenuationDistance: 160,
   });
+  // three.js softens whatever is seen through clear materials, which blurs the photo.
+  plexi.onBeforeCompile = (shader) => {
+    const softened = "textureBicubic( transmissionSamplerMap, fragCoord.xy, lod )";
+    shader.fragmentShader = shader.fragmentShader.replace("#include <transmission_pars_fragment>",
+      THREE.ShaderChunk.transmission_pars_fragment.replace(softened, "textureLod( transmissionSamplerMap, fragCoord.xy, 0.0 )"));
+  };
   // The prints keep their own colors (emissive); only the reflection on top
   // of them comes from the lighting.
   const printMaterial = (gloss) => new THREE.MeshPhysicalMaterial({
@@ -557,6 +564,10 @@ export function createPlate(canvas) {
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
+    // a phone's full resolution, as far as its memory allows; 2 is plenty on larger screens
+    const density = window.devicePixelRatio || 1;
+    const affordable = Math.sqrt(MAX_PIXELS / (w * h));
+    renderer.setPixelRatio(Math.max(Math.min(density, 2), Math.min(density, 3, affordable)));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // fit the plate with room for its shadow, at every angle
