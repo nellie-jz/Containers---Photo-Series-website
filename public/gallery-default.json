@@ -1,53 +1,53 @@
 {
   "images": [
     {
-      "src": "/images/photo-01.jpg",
-      "aspect": 0.520625,
+      "src": "/images/card-01.jpg",
+      "aspect": 0.475,
       "fileNumber": 1
     },
     {
-      "src": "/images/photo-02.jpg",
-      "aspect": 0.520625,
+      "src": "/images/card-02.jpg",
+      "aspect": 0.475,
       "fileNumber": 2
     },
     {
-      "src": "/images/photo-03.jpg",
-      "aspect": 0.520625,
+      "src": "/images/card-03.jpg",
+      "aspect": 0.475,
       "fileNumber": 3
     },
     {
-      "src": "/images/photo-04.jpg",
-      "aspect": 0.520625,
+      "src": "/images/card-04.jpg",
+      "aspect": 0.475,
       "fileNumber": 4
     },
     {
-      "src": "/images/photo-05.jpg",
-      "aspect": 0.520625,
+      "src": "/images/card-05.jpg",
+      "aspect": 0.475,
       "fileNumber": 5
     },
     {
-      "src": "/images/photo-06.jpg",
-      "aspect": 0.520625,
+      "src": "/images/card-06.jpg",
+      "aspect": 0.475,
       "fileNumber": 6
     },
     {
-      "src": "/images/photo-07.jpg",
-      "aspect": 0.520625,
+      "src": "/images/card-07.jpg",
+      "aspect": 0.475,
       "fileNumber": 7
     },
     {
-      "src": "/images/photo-08.jpg",
-      "aspect": 0.520625,
+      "src": "/images/card-08.jpg",
+      "aspect": 0.475,
       "fileNumber": 8
     },
     {
-      "src": "/images/photo-09.jpg",
-      "aspect": 0.520625,
+      "src": "/images/card-09.jpg",
+      "aspect": 0.475,
       "fileNumber": 9
     },
     {
-      "src": "/images/photo-10.jpg",
-      "aspect": 0.520625,
+      "src": "/images/card-10.jpg",
+      "aspect": 0.475,
       "fileNumber": 10
     }
   ],

@@ -11,6 +11,10 @@
 // The password is the ADMIN_PASSWORD secret in Cloudflare. Until it is set
 // (12 characters or more), nobody can log in or publish.
 
+// Photos published before the site drew its own shadows had a white margin and
+// a shadow baked in. This maps each one to its cropped replacement.
+import croppedPhotos from "./cropped-photos.json";
+
 const COOKIE = "admin_session";
 const SESSION_SECONDS = 12 * 60 * 60;
 const MIN_PASSWORD_LENGTH = 12;
@@ -18,7 +22,7 @@ const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const MAX_LIST_BYTES = 200 * 1024;
 const MAX_PHOTOS = 500;
 const PHOTO_PATH = /^\/photos\/([0-9a-f]{64})\.jpg$/;
-const PHOTO_SRC = /^(\/photos\/[0-9a-f]{64}|\/images\/photo-\d{1,4})\.jpg$/;
+const PHOTO_SRC = /^(\/photos\/[0-9a-f]{64}|\/images\/(?:photo|card)-\d{1,4})\.jpg$/;
 
 const json = (data, status = 200, headers = {}) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -90,7 +94,10 @@ async function login(request, env) {
 
 async function getGallery(request, env) {
   const published = await env.GALLERY.get("gallery", { type: "json", cacheTtl: 60 });
-  if (published) return json(published);
+  if (published) {
+    const images = published.images.map((image) => ({ ...image, ...croppedPhotos[image.src] }));
+    return json({ ...published, images });
+  }
   // Nothing published yet: the original ten photos.
   const original = await env.ASSETS.fetch(new URL("/gallery-default.json", request.url));
   return json(await original.json());

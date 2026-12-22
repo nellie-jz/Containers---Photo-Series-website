@@ -233,7 +233,8 @@
 
   #viewport-inner {
     position: absolute;
-    overflow: hidden;
+    /* clips the photos but leaves room around them for their shadows */
+    clip-path: inset(calc(-1 * var(--shadow-room, 0px)));
     transition: top 0.3s ease, bottom 0.3s ease, left 0.3s ease, right 0.3s ease;
   }
 
@@ -248,6 +249,13 @@
     transition: gap 0.3s ease;
   }
 
+  /* Sized in em: applyWidth sets font-size to the photo's displayed width, so
+     the shadow keeps the same proportion to the photo at any size. */
+  .frame,
+  .drag-ghost {
+    box-shadow: 0 0.002em 0.035em rgba(0, 0, 0, 0.31);
+  }
+
   .frame {
     flex: 0 0 auto;
     overflow: hidden;
@@ -258,6 +266,7 @@
 
   .frame.drag-source {
     background: #ffffff;
+    box-shadow: none;
   }
 
   .frame.drag-source img {
@@ -418,6 +427,8 @@
   const MIN_VISIBLE = 1;   // at narrowest, 9:16
   const COPIES = 3;        // duplicated sets for seamless looping
   const MARGIN_RATIO = 0.045; // base margin as a fraction of stage height
+  const MIN_GAP = 0.08;       // smallest space around photos, as a fraction of photo width, so shadows never collide
+  const SHADOW_ROOM = 0.06;   // how far a shadow reaches, as a fraction of photo width
   const MIN_MARGIN = 16;      // px floor so margins stay visible on short windows
 
   const stage = document.getElementById("stage");
@@ -442,6 +453,7 @@
   let currentGap = 0;        // current spacing between images
   let sideMargin = 0;
   let pos = 0;
+  let startPos = 0;      // where the first photo sits fully in view, with even space around the row
   let velocity = 0;      // current speed, px per frame - builds and decays like momentum
   let ticking = false;
   let isSnapMode = false;
@@ -543,8 +555,9 @@
       visible = 1;
       margin = baseMargin;
       sideMargin = margin; // equal margins on all four sides at the single-image extreme
-      gap = margin; // count isn't in play with only one image
       frameHeight = frameHeightFull;
+      // keeps the neighboring photos just outside the window
+      gap = Math.max(margin, (currentWidth - frameHeight * aspectsAvg) / 2);
     } else {
       // Try to fit the requested count (the slider's raw value). First
       // choice is always the base margin's full height, with the gap doing
@@ -556,15 +569,18 @@
       // the count by one and try again, down to a single image.
       const minFrameHeight = frameHeightFull * 0.5;
 
+      // total width of a row, in photo widths, at the smallest allowed gap
+      const rowUnits = (count) => count + MIN_GAP * (count + 1);
+
       function frameHeightToFit(count) {
-        const maxHeightForFit = (currentWidth / count) / aspectsAvg; // height at which the gap would be exactly 0
+        const maxHeightForFit = currentWidth / rowUnits(count) / aspectsAvg; // height at which the gap would be the minimum
         if (maxHeightForFit >= frameHeightFull) return frameHeightFull;
         return Math.max(maxHeightForFit, minFrameHeight);
       }
 
       let N = Math.max(1, Math.round(maxVisible));
       frameHeight = frameHeightToFit(N);
-      while (N > 1 && frameHeight * aspectsAvg * N > currentWidth + 0.01) {
+      while (N > 1 && frameHeight * aspectsAvg * rowUnits(N) > currentWidth + 0.01) {
         N -= 1;
         frameHeight = frameHeightToFit(N);
       }
@@ -593,6 +609,7 @@
     viewportInner.style.bottom = (margin + sliderZone) + "px";
     viewportInner.style.left = sideMargin + "px";
     viewportInner.style.right = sideMargin + "px";
+    viewportInner.style.setProperty("--shadow-room", frameHeight * aspectsAvg * SHADOW_ROOM + "px");
 
     const innerWidth = currentWidth - sideMargin * 2;
 
@@ -606,6 +623,7 @@
       const idx = parseInt(f.dataset.idx, 10);
       f.style.width = frameWidths[idx] + "px";
       f.style.height = frameHeight + "px";
+      f.style.fontSize = frameWidths[idx] + "px"; // scales the shadow
     });
 
     // cumulative center of each image within one set, for looping + snapping
@@ -616,6 +634,12 @@
       x += w + gap;
     });
     singleSetWidth = x;
+
+    // stay lined up on the first photo through resizes until something scrolls
+    const atStart = pos === startPos;
+    if (visible === 1) startPos = (frameWidths[0] - innerWidth) / 2;
+    else startPos = isSnapMode ? 0 : -gap;
+    if (atStart) pos = startPos;
 
     render();
     updateReadout();
@@ -946,6 +970,7 @@
     ghost.className = "drag-ghost";
     ghost.style.width = rect.width + "px";
     ghost.style.height = rect.height + "px";
+    ghost.style.fontSize = rect.width + "px"; // scales the shadow
     ghost.style.transform = `translate(${rect.left}px, ${rect.top}px)`;
     const img = frameEl.querySelector("img");
     const ghostImg = document.createElement("img");
@@ -1296,7 +1321,7 @@
     if (!originalOrder.length) return;
     imagesData = originalOrder.slice();
     renderThumbnails();
-    pos = 0;
+    pos = startPos;
     velocity = 0;
     snapping = false;
     buildTrack();

@@ -12,4 +12,4 @@ The admin login needs a password. In Cloudflare, open Workers & Pages, then `con
 
 ## Adding photos
 
-Drop photos on the admin page, drag the thumbnails into order, then press Publish. The live site can take about a minute to update.
+Drop photos on the admin page (an exported white margin with a baked-in shadow is cropped off, since the site draws its own), drag the thumbnails into order, then press Publish. The live site can take about a minute to update.
