@@ -237,8 +237,7 @@
   }
 
   #viewport-inner {
-    position: absolute;
-    overflow: hidden;
+    position: absolute; /* not clipped here: photos stay visible right up to the edge of #stage */
     transition: top 0.3s ease, bottom 0.3s ease, left 0.3s ease, right 0.3s ease;
   }
 
@@ -681,8 +680,9 @@
       visible = 1;
       margin = baseMargin;
       sideMargin = margin; // equal margins on all four sides at the single-image extreme
-      gap = margin; // count isn't in play with only one image
       frameHeight = frameHeightFull;
+      // keeps the neighboring photos just outside the window
+      gap = Math.max(margin, (currentWidth - frameHeight * aspectsAvg) / 2);
     } else {
       // Try to fit the requested count (the slider's raw value). First
       // choice is always the base margin's full height, with the gap doing
@@ -700,7 +700,8 @@
         return Math.max(maxHeightForFit, minFrameHeight);
       }
 
-      let N = Math.max(1, Math.round(maxVisible));
+      // 9:16 and narrower (phones) always show one photo at a time
+      let N = currentWidth <= stageHeight * (9 / 16) + 1 ? 1 : Math.max(1, Math.round(maxVisible));
       frameHeight = frameHeightToFit(N);
       while (N > 1 && frameHeight * aspectsAvg * N > currentWidth + 0.01) {
         N -= 1;

@@ -232,8 +232,7 @@
   }
 
   #viewport-inner {
-    position: absolute;
-    overflow: hidden;
+    position: absolute; /* not clipped here: photos stay visible right up to the edge of #stage */
     transition: top 0.3s ease, bottom 0.3s ease, left 0.3s ease, right 0.3s ease;
   }
 
@@ -417,7 +416,7 @@
   let originalOrder = []; // snapshot for double-click revert
   let imagesData = [];
 
-  let maxVisible = 4;     // at widest, 16:8 - controlled by slider
+  let maxVisible = 4;     // at full width - controlled by slider
   const MIN_VISIBLE = 1;   // at narrowest, 9:16
   const COPIES = 3;        // duplicated sets for seamless looping
   const MARGIN_RATIO = 0.045; // base margin as a fraction of stage height
@@ -452,7 +451,7 @@
   let isSnapMode = false;
   let snapping = false;  // true while gliding into a snapped center (9:16, or centered-mode toggle)
   let centeredModeActive = false; // toggled on by a single scroll/click, off by continued scrolling - applies at any aspect ratio except the fixed 9:16 single-image mode
-  let currentT = 0; // 0 at 16:8, 1 at 9:16
+  let currentT = 0; // 0 at full width, 1 at 9:16
   let scrollClickCount = 0;
   let scrollClickTimer = null;
   const SCROLL_CLICK_WINDOW = 450; // ms - if a second scroll arrives within this window, it's continued scrolling, not a single click
@@ -503,10 +502,8 @@
   function computeBounds() {
     stageHeight = stage.getBoundingClientRect().height;
     const atWidest = currentWidth === maxWidth; // also true on the first run, when both are 0
-    maxWidth = stageHeight * (16 / 8);
+    maxWidth = document.documentElement.clientWidth; // edge to edge, whatever the window's shape
     minWidth = stageHeight * (9 / 16);
-    const pageMax = window.innerWidth * 0.96;
-    maxWidth = Math.min(maxWidth, pageMax);
     minWidth = Math.min(minWidth, maxWidth); // never let min exceed the clamped max
     if (atWidest) currentWidth = maxWidth; // follow the browser window until a side is dragged in
     currentWidth = Math.min(Math.max(currentWidth, minWidth), maxWidth);
@@ -551,8 +548,9 @@
       visible = 1;
       margin = baseMargin;
       sideMargin = margin; // equal margins on all four sides at the single-image extreme
-      gap = margin; // count isn't in play with only one image
       frameHeight = frameHeightFull;
+      // keeps the neighboring photos just outside the window
+      gap = Math.max(margin, (currentWidth - frameHeight * aspectsAvg) / 2);
     } else {
       // Try to fit the requested count (the slider's raw value). First
       // choice is always the base margin's full height, with the gap doing
@@ -570,7 +568,8 @@
         return Math.max(maxHeightForFit, minFrameHeight);
       }
 
-      let N = Math.max(1, Math.round(maxVisible));
+      // 9:16 and narrower (phones) always show one photo at a time
+      let N = currentWidth <= stageHeight * (9 / 16) + 1 ? 1 : Math.max(1, Math.round(maxVisible));
       frameHeight = frameHeightToFit(N);
       while (N > 1 && frameHeight * aspectsAvg * N > currentWidth + 0.01) {
         N -= 1;
