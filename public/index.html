@@ -421,12 +421,12 @@
   #plateView.open { visibility: visible; }
   #plateView:focus { outline: none; }
 
-  /* Clears the faded photos from behind the info. */
+  /* In upright windows, clears the faded photos from behind the info. In wide ones
+     the whole row stays visible. */
   #plateView::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(to left, rgba(255, 255, 255, 0.96) 48%, rgba(255, 255, 255, 0) 66%);
     opacity: 0;
     transition: opacity 0.45s ease;
   }
@@ -477,6 +477,7 @@
     width: min(400px, 2 * (75% - var(--frame-side)), 50% - 32px);
     transform: translate(-50%, -50%);
     text-align: center;
+    text-shadow: 0 0 6px #fff, 0 0 6px #fff, 0 0 14px #fff; /* lifts it off the faded photos */
     opacity: 0;
     transition: opacity 0.25s ease;
   }
@@ -500,10 +501,12 @@
     margin-top: 18px;
     padding: 12px 18px;
     border: 1px solid #111;
+    background: rgba(255, 255, 255, 0.8);
     color: #111;
     font-size: 13px;
     line-height: 1.4;
     text-decoration: none;
+    text-shadow: none;
     transition: background 0.15s ease, color 0.15s ease;
   }
 

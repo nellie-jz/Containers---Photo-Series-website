@@ -356,10 +356,17 @@ export function createPlate(canvas) {
     attenuationColor: new THREE.Color(0xdfe9ea), attenuationDistance: 160,
   });
   // three.js softens whatever is seen through clear materials, which blurs the photo.
+  // Look straight through the flat faces, and keep the softness for the rounded edges
+  // and for the strip where the top edge shows.
   plexi.onBeforeCompile = (shader) => {
     const softened = "textureBicubic( transmissionSamplerMap, fragCoord.xy, lod )";
+    const sharp = "textureLod( transmissionSamplerMap, fragCoord.xy, 0.0 )";
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vClear;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvClear = vec2( abs( normal.z ), position.y );");
     shader.fragmentShader = shader.fragmentShader.replace("#include <transmission_pars_fragment>",
-      THREE.ShaderChunk.transmission_pars_fragment.replace(softened, "textureLod( transmissionSamplerMap, fragCoord.xy, 0.0 )"));
+      "varying vec2 vClear;\n" + THREE.ShaderChunk.transmission_pars_fragment.replace(softened,
+        `mix( ${softened}, ${sharp}, smoothstep( 0.97, 0.999, vClear.x ) * smoothstep( 1.0, 6.0, ${(PLEXI_H / 2).toFixed(1)} - vClear.y ) )`));
   };
   // The prints keep their own colors (emissive); only the reflection on top
   // of them comes from the lighting.
