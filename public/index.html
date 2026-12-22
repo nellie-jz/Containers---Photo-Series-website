@@ -526,10 +526,10 @@
     #plateHolder { top: 0; left: calc(50% - var(--plate-width) / 2); }
     #plateInfo {
       top: calc(var(--plate-height) * 0.95);
-      left: 24px;
-      right: 24px;
+      left: 12px;
+      right: 12px;
       width: auto;
-      max-width: 420px;
+      max-width: 600px;
       max-height: calc(100% - var(--plate-height) * 0.95);
       margin: 0 auto;
       padding-bottom: 20px;
@@ -537,8 +537,18 @@
       transform: none;
     }
     #plateName { font-size: 21px; }
-    #plateFacts { margin-top: 8px; font-size: 13px; }
-    #plateFacts li { margin-bottom: 3px; }
+    /* Two lines: year | edition | size | price, then the material. */
+    #plateFacts {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 8px;
+      font-size: min(14px, 2.9vw); /* keeps the material on one line on phones */
+      line-height: 1.7;
+    }
+    #plateFacts li { margin: 0; }
+    #plateFacts li + li:not(.material)::before { content: "|"; margin: 0 0.7em; color: #999; }
+    #plateFacts .material { order: 1; flex-basis: 100%; }
     #plateInquire { margin-top: 14px; }
   }
 

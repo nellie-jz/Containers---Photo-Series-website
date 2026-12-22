@@ -99,10 +99,11 @@ export function createPlateView() {
   function fillInfo(photo, position, inquiryEmail) {
     const details = plateInfo(photo, position);
     document.getElementById("plateName").textContent = details.name;
-    const lines = [details.year, details.edition, details.dimensions, details.material, details.price];
-    document.getElementById("plateFacts").replaceChildren(...lines.map((line) => {
+    const lines = ["year", "edition", "dimensions", "material", "price"];
+    document.getElementById("plateFacts").replaceChildren(...lines.map((name) => {
       const item = document.createElement("li");
-      item.textContent = line;
+      item.className = name;
+      item.textContent = details[name];
       return item;
     }));
     const inquire = document.getElementById("plateInquire");
