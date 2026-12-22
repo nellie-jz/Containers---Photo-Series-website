@@ -1,12 +1,13 @@
 // The single-plate view: a clicked plate zooms out of the row, becomes a 3D
 // frame that turns with the cursor, and shows its info beside it.
 //
-// The zoom itself moves a flat copy of the photo, so it starts at once. The 3D
-// frame takes its place when it is ready. If the browser can't draw 3D, or the
+// The zoom starts with a flat copy of the photo, and the 3D frame fades in over it
+// on the way. The photo under the cursor is prepared in 3D ahead of the click. If the browser can't draw 3D, or the
 // photo isn't of a 10 x 21 inch plate, the flat copy simply stays.
 
 const PLATE_ASPECT = 10 / 21;
-const ZOOM_MS = 650;
+const ZOOM_MS = 750; // also in the page's styles
+const BLEND_MS = 450;
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -29,6 +30,8 @@ export function createPlateView() {
   let angle = 0;
   let target = 0;
   let drag = null;
+  let shown = "";         // address of the photo the 3D frame currently has
+  let warmTimer = null;
 
   // Loads the 3D frame ahead of the first click.
   function prepare() {
@@ -36,9 +39,56 @@ export function createPlateView() {
       const { createPlate } = await import("./plate3d.js");
       const created = createPlate(canvas);
       await created.setSignature("/plate/signature.png");
+      // draw every side once, so nothing has to be set up in the middle of a turn
+      for (const side of [0.6, -0.6, Math.PI]) {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        created.setAngle(side);
+        created.render();
+      }
+      await drawn();
       plate = created;
     })().catch((error) => console.error("The 3D frame isn't available.", error));
     return preparing;
+  }
+
+  // Resolves once the graphics card has caught up, so a click during the setup gets
+  // a smooth flat zoom rather than a stalled 3D one.
+  async function drawn() {
+    const gl = canvas.getContext("webgl2");
+    const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    for (let i = 0; i < 200 && gl.clientWaitSync(mark, 0, 0) === gl.TIMEOUT_EXPIRED; i++) await wait(25);
+    gl.deleteSync(mark);
+  }
+
+  const canBe3D = (photo) => Math.abs(photo.aspect / PLATE_ASPECT - 1) <= 0.03;
+
+  // Puts a photo on the 3D frame, facing front. Returns whether that worked.
+  function load(image) {
+    if (!plate) return false;
+    try {
+      if (shown !== image.src) plate.setPhoto(image);
+      shown = image.src;
+      plate.setAngle(0);
+      plate.render();
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  }
+
+  // Called while the cursor rests on a photo, or as it is pressed.
+  function warm(image, photo, delay = 120) {
+    clearTimeout(warmTimer);
+    warmTimer = setTimeout(() => {
+      if (!source && image.complete && image.naturalWidth && canBe3D(photo)) load(image);
+    }, delay);
+  }
+
+  function fade(element, to, ms) {
+    element.style.transition = calm.matches ? "none" : `opacity ${ms}ms ease-in-out`;
+    element.style.opacity = to;
   }
 
   function fillInfo(photo, position, inquiryEmail) {
@@ -90,16 +140,19 @@ export function createPlateView() {
   async function open(image, photo, position, inquiryEmail) {
     if (source) return;
     const now = ++visit;
+    clearTimeout(warmTimer);
     source = image;
     openedAt = performance.now();
     angle = target = 0;
     drag = null;
     fillInfo(photo, position, inquiryEmail);
+    const ready = canBe3D(photo) && load(image);
+
     flat.src = image.src;
     flat.style.aspectRatio = photo.aspect;
-    flat.style.opacity = 1;
-    canvas.style.opacity = 0;
-
+    flat.style.fontSize = `${flat.offsetHeight * photo.aspect}px`; // scales the shadow, as in the row
+    fade(flat, 1, 0);
+    fade(canvas, 0, 0);
     const start = overSource();
     holder.style.transform = start;
     view.classList.add("open");
@@ -111,30 +164,34 @@ export function createPlateView() {
     stage.inert = true;
     view.focus({ preventScroll: true });
 
-    if (Math.abs(photo.aspect / PLATE_ASPECT - 1) > 0.03) return;
-    await Promise.all([prepare(), image.decode().catch(() => {}), wait(calm.matches ? 0 : ZOOM_MS)]);
-    if (now !== visit || !plate) return;
-    try {
-      plate.setPhoto(image);
-      plate.setAngle(0);
-      plate.render();
-    } catch (error) {
-      console.error(error);
-      return;
+    if (!canBe3D(photo)) return;
+    if (!ready) {
+      await Promise.all([prepare(), image.decode().catch(() => {}), wait(calm.matches ? 0 : ZOOM_MS)]);
+      if (now !== visit || !load(image)) return;
+    } else if (!calm.matches) {
+      await wait(120); // let the photo lift off the row first
+      if (now !== visit) return;
     }
-    canvas.style.opacity = 1;
-    flat.style.opacity = 0;
+
+    // The frame fades in on top of the photo, which only leaves once it is covered.
+    fade(canvas, 1, BLEND_MS);
     view.classList.add("turning");
-    requestAnimationFrame((time) => turn(time, time, now));
+    const began = performance.now();
+    requestAnimationFrame((time) => turn(time, time, began, now));
+    await wait(calm.matches ? 0 : BLEND_MS);
+    if (now === visit) fade(flat, 0, 200);
   }
 
-  function turn(time, last, now) {
+  function turn(time, last, began, now) {
     if (now !== visit) return;
-    const ease = calm.matches ? 1 : 1 - Math.exp(-(time - last) / 160);
+    // follows the cursor lazily at first, then more closely
+    const settled = Math.min(1, Math.max(0, (time - began) / 1600));
+    const lag = 650 - 490 * settled;
+    const ease = calm.matches ? 1 : 1 - Math.exp(-(time - last) / lag);
     angle = Math.abs(target - angle) < 0.0005 ? target : angle + (target - angle) * ease;
     plate.setAngle(angle);
     plate.render();
-    requestAnimationFrame((next) => turn(next, time, now));
+    requestAnimationFrame((next) => turn(next, time, began, now));
   }
 
   async function close() {
@@ -150,19 +207,24 @@ export function createPlateView() {
     document.body.classList.remove("plate-open");
     view.classList.add("closing");
 
-    // turn back to the front by the shorter way while gliding home
+    // turn back to the front by the shorter way while gliding home, then blend
+    // into the photo again
     if (is3D && !calm.matches) {
       const from = Math.atan2(Math.sin(angle), Math.cos(angle));
+      const settleMs = ZOOM_MS * 0.6;
       const started = performance.now();
+      fade(flat, 0, 0);
       requestAnimationFrame(function settle(time) {
         if (now !== visit) return;
-        const t = Math.min(1, Math.max(0, (time - started) / (ZOOM_MS * 0.7)));
+        const t = Math.min(1, Math.max(0, (time - started) / settleMs));
         plate.setAngle(from * (1 - t) ** 3);
         plate.render();
-        if (t < 1) requestAnimationFrame(settle);
+        if (t < 1) return requestAnimationFrame(settle);
+        fade(flat, 1, 0);
+        fade(canvas, 0, ZOOM_MS - settleMs);
       });
     }
-    await wait(calm.matches ? 0 : ZOOM_MS);
+    await wait(calm.matches ? 0 : ZOOM_MS + 60);
     if (now !== visit) return;
     image.style.visibility = "";
     view.classList.remove("open", "closing");
@@ -175,7 +237,7 @@ export function createPlateView() {
   // Across the frame and the space around it, the cursor turns it from its back
   // (far left) through the front (over the middle) to its back again (far right).
   view.addEventListener("pointermove", (e) => {
-    if (closing()) return;
+    if (closing() || performance.now() - openedAt < ZOOM_MS * 0.8) return; // still on the move
     if (e.pointerType !== "mouse") {
       if (drag === null) return;
       target += (e.clientX - drag) * 0.012;
@@ -215,5 +277,5 @@ export function createPlateView() {
     }
   });
 
-  return { open, prepare };
+  return { open, prepare, warm };
 }

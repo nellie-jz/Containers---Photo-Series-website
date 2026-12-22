@@ -17,6 +17,7 @@ const H = PLEXI_H + FRAME_H;
 const DEPTH = 24;           // the acrylic
 const FRAME_DEPTH = 23;     // the white frame: flush at the back, 1 mm shy at the front
 const FRAME_FRONT = -DEPTH / 2 + FRAME_DEPTH;
+const GLASS = 1.2;          // the glass over the lower print
 const EDGE_ROUND = 1.4;     // flame polishing rounds the acrylic's edges
 const FACE = 22.4;          // width of the white frame's face
 const MAGNET_R = 3.25;
@@ -475,6 +476,22 @@ export function createPlate(canvas) {
   const opening = [W - FACE * 2 + 2, FRAME_H - FACE * 2 + 2];
   add(new THREE.PlaneGeometry(...opening), mainPrint, 0, FRAME_Y, FRAME_FRONT - PRINT_RECESS + 0.1);
   add(new THREE.PlaneGeometry(W - WOOD * 2 + 1, FRAME_H - WOOD * 2 + 1), paper, 0, FRAME_Y, -1).rotation.y = Math.PI;
+
+  // The glass lies on the print. Its face is flat and clear, so its thickness is
+  // what shows: a pale band around the print, with a fine line at the surface.
+  // (The print's own material already carries the glass's reflections.)
+  const glassSide = new THREE.MeshBasicMaterial({ color: 0x8fa79f });
+  const glassLine = new THREE.MeshBasicMaterial({ color: 0xe3eeea });
+  // just inside the opening, which the frame's rounded lip narrows by its bevel
+  const [glassW, glassH] = [W - FACE * 2 - bevel * 2 - 0.1, FRAME_H - FACE * 2 - bevel * 2 - 0.1];
+  const printZ = FRAME_FRONT - PRINT_RECESS + 0.1;
+  for (const s of [-1, 1]) for (const [depth, z, material, inset] of [
+    [GLASS, printZ + GLASS / 2, glassSide, 0],
+    [0.22, printZ + GLASS - 0.11, glassLine, 0.03],
+  ]) {
+    add(new THREE.PlaneGeometry(depth, glassH), material, s * (glassW / 2 - inset), FRAME_Y, z).rotation.y = -s * Math.PI / 2;
+    add(new THREE.PlaneGeometry(glassW, depth), material, 0, FRAME_Y + s * (glassH / 2 - inset), z).rotation.x = s * Math.PI / 2;
+  }
 
   // the frame's edge casts a faint shadow onto the recessed print
   const shade = canvasTexture(256, 384, (ctx, w, h) => {

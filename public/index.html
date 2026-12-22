@@ -389,7 +389,7 @@
   /* --- one plate, opened from the row --- */
   #stage #viewport-inner {
     transition: top 0.3s ease, bottom 0.3s ease, left 0.3s ease, right 0.3s ease,
-      transform 0.65s cubic-bezier(0.3, 0, 0.15, 1), opacity 0.65s ease;
+      transform 0.75s cubic-bezier(0.4, 0, 0.1, 1), opacity 0.75s ease;
   }
 
   .plate-open #stage #viewport-inner { transform: scale(0.72); opacity: 0.2; }
@@ -429,7 +429,8 @@
     left: calc(var(--plate-center) - var(--plate-width) / 2);
     width: var(--plate-width);
     height: var(--plate-height);
-    transition: transform 0.65s cubic-bezier(0.3, 0, 0.15, 1);
+    transition: transform 0.75s cubic-bezier(0.4, 0, 0.1, 1);
+    will-change: transform;
   }
 
   #plateCanvas,
@@ -450,7 +451,9 @@
     left: 50%;
     height: 83%;
     transform: translate(-50%, -50%);
-    box-shadow: 0 0.2vh 1.6vh rgba(0, 0, 0, 0.28);
+    /* the same shadow as in the row */
+    box-shadow: 0 calc(0.002em * var(--shadow-depth, 1)) calc(0.035em * var(--shadow-depth, 1))
+      rgba(0, 0, 0, var(--shadow-opacity, 0.31));
   }
 
   .turning #plateHolder { cursor: ew-resize; }
@@ -569,8 +572,8 @@
 
 <div id="plateView" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="plateName">
   <div id="plateHolder">
-    <canvas id="plateCanvas" role="img" aria-label="3D view of the framed plate. Use the left and right arrow keys to turn it."></canvas>
     <img id="plateFlat" alt="" draggable="false">
+    <canvas id="plateCanvas" role="img" aria-label="3D view of the framed plate. Use the left and right arrow keys to turn it."></canvas>
   </div>
   <div id="plateInfo">
     <h2 id="plateName"></h2>
@@ -1549,9 +1552,18 @@
 
   import("/plate/view.js").then(({ createPlateView }) => {
     plateView = createPlateView();
-    // get the 3D frame ready once the page has settled, or as soon as it may be needed
-    setTimeout(plateView.prepare, 2500);
-    track.addEventListener("pointerover", plateView.prepare, { once: true });
+    // get the 3D frame ready once the page has settled, but never while the row is moving
+    setTimeout(function whenStill() {
+      if (velocity !== 0 || snapping || reordering) setTimeout(whenStill, 500);
+      else plateView.prepare();
+    }, 2000);
+    // and put the photo that is about to be clicked on it
+    const warm = (e, delay) => {
+      const frame = e.target.closest(".frame");
+      if (frame && !reordering && !snapping && velocity === 0) plateView.warm(frame.querySelector("img"), imagesData[frame.dataset.idx], delay);
+    };
+    track.addEventListener("pointerover", (e) => warm(e));
+    track.addEventListener("pointerdown", (e) => warm(e, 0));
   }).catch(console.error);
 </script>
 
